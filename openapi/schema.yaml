@@ -876,6 +876,501 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/v1/crops/cycles/:
+    get:
+      operationId: crops_cycles_list
+      parameters:
+      - in: query
+        name: business_unit
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: field
+        schema:
+          type: string
+          format: uuid
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      - in: query
+        name: status
+        schema:
+          type: string
+          enum:
+          - completed
+          - failed
+          - growing
+          - harvesting
+          - planned
+        description: |-
+          * `planned` - Planned
+          * `growing` - Growing
+          * `harvesting` - Harvesting
+          * `completed` - Completed
+          * `failed` - Failed
+      tags:
+      - crops
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedPlantingCycleList'
+          description: ''
+    post:
+      operationId: crops_cycles_create
+      tags:
+      - crops
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlantingCycleRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PlantingCycleRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PlantingCycleRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlantingCycle'
+          description: ''
+  /api/v1/crops/cycles/{id}/:
+    get:
+      operationId: crops_cycles_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this planting cycle.
+        required: true
+      tags:
+      - crops
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlantingCycle'
+          description: ''
+    put:
+      operationId: crops_cycles_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this planting cycle.
+        required: true
+      tags:
+      - crops
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlantingCycleRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PlantingCycleRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PlantingCycleRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlantingCycle'
+          description: ''
+    patch:
+      operationId: crops_cycles_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this planting cycle.
+        required: true
+      tags:
+      - crops
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedPlantingCycleRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedPlantingCycleRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedPlantingCycleRequest'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlantingCycle'
+          description: ''
+    delete:
+      operationId: crops_cycles_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this planting cycle.
+        required: true
+      tags:
+      - crops
+      security:
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/crops/cycles/{id}/costs/:
+    post:
+      operationId: crops_cycles_costs_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this planting cycle.
+        required: true
+      tags:
+      - Crops
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateCropCycleCostRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CreateCropCycleCostRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CreateCropCycleCostRequestRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CropCycleCost'
+          description: ''
+  /api/v1/crops/cycles/{id}/harvests/:
+    post:
+      operationId: crops_cycles_harvests_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this planting cycle.
+        required: true
+      tags:
+      - Crops
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateCropHarvestRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CreateCropHarvestRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CreateCropHarvestRequestRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CropHarvestRecord'
+          description: ''
+  /api/v1/crops/cycles/{id}/inputs/:
+    post:
+      operationId: crops_cycles_inputs_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this planting cycle.
+        required: true
+      tags:
+      - Crops
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateCropInputRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CreateCropInputRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CreateCropInputRequestRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CropInputUsage'
+          description: ''
+  /api/v1/crops/cycles/{id}/summary/:
+    get:
+      operationId: crops_cycles_summary_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this planting cycle.
+        required: true
+      tags:
+      - Crops
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CycleSummaryResponse'
+          description: ''
+  /api/v1/crops/fields/:
+    get:
+      operationId: crops_fields_list
+      parameters:
+      - in: query
+        name: business_unit
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: is_active
+        schema:
+          type: boolean
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      tags:
+      - crops
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedFieldList'
+          description: ''
+    post:
+      operationId: crops_fields_create
+      tags:
+      - crops
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FieldRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/FieldRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/FieldRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Field'
+          description: ''
+  /api/v1/crops/fields/{id}/:
+    get:
+      operationId: crops_fields_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this field.
+        required: true
+      tags:
+      - crops
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Field'
+          description: ''
+    put:
+      operationId: crops_fields_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this field.
+        required: true
+      tags:
+      - crops
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FieldRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/FieldRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/FieldRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Field'
+          description: ''
+    patch:
+      operationId: crops_fields_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this field.
+        required: true
+      tags:
+      - crops
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedFieldRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedFieldRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedFieldRequest'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Field'
+          description: ''
+    delete:
+      operationId: crops_fields_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this field.
+        required: true
+      tags:
+      - crops
+      security:
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
   /api/v1/customers/:
     get:
       operationId: customers_list
@@ -2376,6 +2871,408 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PosSyncBatchResponse'
+          description: ''
+  /api/v1/poultry/batches/:
+    get:
+      operationId: poultry_batches_list
+      parameters:
+      - in: query
+        name: bird_type
+        schema:
+          type: string
+      - in: query
+        name: business_unit
+        schema:
+          type: string
+          format: uuid
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      - in: query
+        name: status
+        schema:
+          type: string
+          enum:
+          - active
+          - closed
+          - completed
+        description: |-
+          * `active` - Active
+          * `completed` - Completed
+          * `closed` - Closed
+      tags:
+      - poultry
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedFlockBatchNoCostList'
+          description: ''
+    post:
+      operationId: poultry_batches_create
+      tags:
+      - poultry
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FlockBatchNoCostRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/FlockBatchNoCostRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/FlockBatchNoCostRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FlockBatchNoCost'
+          description: ''
+  /api/v1/poultry/batches/{id}/:
+    get:
+      operationId: poultry_batches_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this flock batch.
+        required: true
+      tags:
+      - poultry
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FlockBatchNoCost'
+          description: ''
+    put:
+      operationId: poultry_batches_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this flock batch.
+        required: true
+      tags:
+      - poultry
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FlockBatchNoCostRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/FlockBatchNoCostRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/FlockBatchNoCostRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FlockBatchNoCost'
+          description: ''
+    patch:
+      operationId: poultry_batches_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this flock batch.
+        required: true
+      tags:
+      - poultry
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedFlockBatchNoCostRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedFlockBatchNoCostRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedFlockBatchNoCostRequest'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FlockBatchNoCost'
+          description: ''
+    delete:
+      operationId: poultry_batches_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this flock batch.
+        required: true
+      tags:
+      - poultry
+      security:
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/poultry/batches/{id}/bird-events/:
+    post:
+      operationId: poultry_batches_bird_events_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this flock batch.
+        required: true
+      tags:
+      - Poultry
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateFlockBirdEventRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CreateFlockBirdEventRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CreateFlockBirdEventRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FlockBirdEvent'
+          description: ''
+  /api/v1/poultry/batches/{id}/daily-records/:
+    get:
+      operationId: poultry_batches_daily_records_list
+      parameters:
+      - in: query
+        name: bird_type
+        schema:
+          type: string
+      - in: query
+        name: business_unit
+        schema:
+          type: string
+          format: uuid
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this flock batch.
+        required: true
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      - in: query
+        name: status
+        schema:
+          type: string
+          enum:
+          - active
+          - closed
+          - completed
+        description: |-
+          * `active` - Active
+          * `completed` - Completed
+          * `closed` - Closed
+      tags:
+      - Poultry
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedFlockDailyRecordList'
+          description: ''
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FlockDailyRecord'
+          description: ''
+    post:
+      operationId: poultry_batches_daily_records_create
+      parameters:
+      - in: query
+        name: bird_type
+        schema:
+          type: string
+      - in: query
+        name: business_unit
+        schema:
+          type: string
+          format: uuid
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this flock batch.
+        required: true
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      - in: query
+        name: status
+        schema:
+          type: string
+          enum:
+          - active
+          - closed
+          - completed
+        description: |-
+          * `active` - Active
+          * `completed` - Completed
+          * `closed` - Closed
+      tags:
+      - Poultry
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateFlockDailyRecordRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CreateFlockDailyRecordRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CreateFlockDailyRecordRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedFlockDailyRecordList'
+          description: ''
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FlockDailyRecord'
+          description: ''
+  /api/v1/poultry/batches/{id}/summary/:
+    get:
+      operationId: poultry_batches_summary_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this flock batch.
+        required: true
+      tags:
+      - Poultry
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FlockSummaryResponse'
           description: ''
   /api/v1/products/:
     get:
@@ -3914,6 +4811,18 @@ components:
       - unit_price_kobo
       - variant
       - variant_label_snapshot
+    AreaUnitEnum:
+      enum:
+      - hectare
+      - acre
+      - plot
+      - sqm
+      type: string
+      description: |-
+        * `hectare` - Hectare
+        * `acre` - Acre
+        * `plot` - Plot
+        * `sqm` - Square Meter
     AssignUnitMembershipItemRequest:
       type: object
       properties:
@@ -4235,6 +5144,281 @@ components:
       description: |-
         * `open` - Open
         * `resolved` - Resolved
+    CostTypeEnum:
+      enum:
+      - labour
+      - land_prep
+      - irrigation
+      - transport
+      - other
+      type: string
+      description: |-
+        * `labour` - Labour
+        * `land_prep` - Land Preparation
+        * `irrigation` - Irrigation
+        * `transport` - Transport
+        * `other` - Other
+    CreateCropCycleCostRequestRequest:
+      type: object
+      properties:
+        cost_type:
+          $ref: '#/components/schemas/CostTypeEnum'
+        description:
+          type: string
+          minLength: 2
+          maxLength: 200
+        amount_kobo:
+          type: integer
+          minimum: 0
+        cost_date:
+          type: string
+          format: date
+      required:
+      - amount_kobo
+      - cost_date
+      - cost_type
+      - description
+    CreateCropHarvestRequestRequest:
+      type: object
+      properties:
+        harvest_variant:
+          type: string
+          format: uuid
+        harvested_qty:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,11}(?:\.\d{0,3})?$
+        loss_qty:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,11}(?:\.\d{0,3})?$
+          default: '0.000'
+        harvest_date:
+          type: string
+          format: date
+        notes:
+          type: string
+          default: ''
+      required:
+      - harvest_date
+      - harvest_variant
+      - harvested_qty
+    CreateCropInputRequestRequest:
+      type: object
+      properties:
+        variant:
+          type: string
+          format: uuid
+        qty_used:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,11}(?:\.\d{0,3})?$
+        usage_date:
+          type: string
+          format: date
+        notes:
+          type: string
+          default: ''
+      required:
+      - qty_used
+      - usage_date
+      - variant
+    CreateFlockBirdEventRequest:
+      type: object
+      properties:
+        event_type:
+          $ref: '#/components/schemas/EventTypeEnum'
+        count:
+          type: integer
+          minimum: 1
+        revenue_kobo:
+          type: integer
+          minimum: 0
+          default: 0
+        reason:
+          type: string
+          default: ''
+        event_date:
+          type: string
+          format: date
+      required:
+      - count
+      - event_date
+      - event_type
+    CreateFlockDailyRecordRequest:
+      type: object
+      properties:
+        record_date:
+          type: string
+          format: date
+        deaths_count:
+          type: integer
+          minimum: 0
+          default: 0
+        death_cause:
+          type: string
+          default: ''
+        feed_variant:
+          type: string
+          format: uuid
+          nullable: true
+        feed_qty_used:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,11}(?:\.\d{0,3})?$
+          default: '0.000'
+        egg_variant:
+          type: string
+          format: uuid
+          nullable: true
+        good_eggs_qty:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,11}(?:\.\d{0,3})?$
+          default: '0.000'
+        broken_eggs_qty:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,11}(?:\.\d{0,3})?$
+          default: '0.000'
+        medication_note:
+          type: string
+          default: ''
+        medication_cost_kobo:
+          type: integer
+          minimum: 0
+          default: 0
+      required:
+      - record_date
+    CropCycleCost:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        cycle:
+          type: string
+          format: uuid
+          readOnly: true
+        cost_type:
+          allOf:
+          - $ref: '#/components/schemas/CostTypeEnum'
+          readOnly: true
+        description:
+          type: string
+          readOnly: true
+        amount_kobo:
+          type: integer
+          readOnly: true
+        cost_date:
+          type: string
+          format: date
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - amount_kobo
+      - cost_date
+      - cost_type
+      - created_at
+      - cycle
+      - description
+      - id
+    CropHarvestRecord:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        cycle:
+          type: string
+          format: uuid
+          readOnly: true
+        harvest_variant:
+          type: string
+          format: uuid
+          readOnly: true
+        sku:
+          type: string
+          readOnly: true
+        harvested_qty:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,11}(?:\.\d{0,3})?$
+          readOnly: true
+        loss_qty:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,11}(?:\.\d{0,3})?$
+          readOnly: true
+        harvest_date:
+          type: string
+          format: date
+          readOnly: true
+        notes:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - cycle
+      - harvest_date
+      - harvest_variant
+      - harvested_qty
+      - id
+      - loss_qty
+      - notes
+      - sku
+    CropInputUsage:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        cycle:
+          type: string
+          format: uuid
+          readOnly: true
+        variant:
+          type: string
+          format: uuid
+          readOnly: true
+        sku:
+          type: string
+          readOnly: true
+        qty_used:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,11}(?:\.\d{0,3})?$
+          readOnly: true
+        usage_date:
+          type: string
+          format: date
+          readOnly: true
+        notes:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - cycle
+      - id
+      - notes
+      - qty_used
+      - sku
+      - usage_date
+      - variant
     CsvImportCommitResponse:
       type: object
       properties:
@@ -4374,6 +5558,60 @@ components:
       required:
       - full_name
       - phone_e164
+    CycleStatusEnum:
+      enum:
+      - planned
+      - growing
+      - harvesting
+      - completed
+      - failed
+      type: string
+      description: |-
+        * `planned` - Planned
+        * `growing` - Growing
+        * `harvesting` - Harvesting
+        * `completed` - Completed
+        * `failed` - Failed
+    CycleSummaryResponse:
+      type: object
+      properties:
+        cycle_id:
+          type: string
+          format: uuid
+        cycle_code:
+          type: string
+        crop_name:
+          type: string
+        status:
+          type: string
+        area_planted:
+          type: string
+        total_harvested_qty:
+          type: string
+        total_loss_qty:
+          type: string
+        yield_per_area:
+          type: number
+          format: double
+        total_input_cost_kobo:
+          type: integer
+        total_direct_cost_kobo:
+          type: integer
+        total_cost_kobo:
+          type: integer
+        total_revenue_kobo:
+          type: integer
+        profit_kobo:
+          type: integer
+      required:
+      - area_planted
+      - crop_name
+      - cycle_code
+      - cycle_id
+      - status
+      - total_harvested_qty
+      - total_loss_qty
+      - yield_per_area
     DeliveryZone:
       type: object
       properties:
@@ -4427,6 +5665,308 @@ components:
       - area_name
       - fee_kobo
       - state
+    EventTypeEnum:
+      enum:
+      - sale
+      - removal
+      type: string
+      description: |-
+        * `sale` - Sale
+        * `removal` - Removal
+    Field:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        business_unit:
+          type: string
+          format: uuid
+        name:
+          type: string
+          maxLength: 120
+        area_value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,7}(?:\.\d{0,3})?$
+        area_unit:
+          $ref: '#/components/schemas/AreaUnitEnum'
+        location_note:
+          type: string
+          maxLength: 200
+        is_active:
+          type: boolean
+      required:
+      - area_value
+      - business_unit
+      - id
+      - name
+    FieldRequest:
+      type: object
+      properties:
+        business_unit:
+          type: string
+          format: uuid
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        area_value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,7}(?:\.\d{0,3})?$
+        area_unit:
+          $ref: '#/components/schemas/AreaUnitEnum'
+        location_note:
+          type: string
+          maxLength: 200
+        is_active:
+          type: boolean
+      required:
+      - area_value
+      - business_unit
+      - name
+    FlockBatchNoCost:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        business_unit:
+          type: string
+          format: uuid
+        batch_code:
+          type: string
+          readOnly: true
+        bird_type:
+          type: string
+          description: e.g. Layers, Broilers, Noilers
+          maxLength: 80
+        source:
+          type: string
+          maxLength: 160
+        arrival_date:
+          type: string
+          format: date
+        starting_count:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        live_bird_count:
+          type: integer
+          readOnly: true
+        house:
+          type: string
+          maxLength: 80
+        status:
+          $ref: '#/components/schemas/FlockStatusEnum'
+        bird_variant:
+          type: string
+          format: uuid
+          nullable: true
+        egg_variant:
+          type: string
+          format: uuid
+          nullable: true
+        notes:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - batch_code
+      - bird_type
+      - business_unit
+      - created_at
+      - id
+      - live_bird_count
+      - starting_count
+    FlockBatchNoCostRequest:
+      type: object
+      properties:
+        business_unit:
+          type: string
+          format: uuid
+        bird_type:
+          type: string
+          minLength: 1
+          description: e.g. Layers, Broilers, Noilers
+          maxLength: 80
+        source:
+          type: string
+          maxLength: 160
+        arrival_date:
+          type: string
+          format: date
+        starting_count:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        house:
+          type: string
+          maxLength: 80
+        status:
+          $ref: '#/components/schemas/FlockStatusEnum'
+        bird_variant:
+          type: string
+          format: uuid
+          nullable: true
+        egg_variant:
+          type: string
+          format: uuid
+          nullable: true
+        notes:
+          type: string
+      required:
+      - bird_type
+      - business_unit
+      - starting_count
+    FlockBirdEvent:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        batch:
+          type: string
+          format: uuid
+          readOnly: true
+        event_type:
+          $ref: '#/components/schemas/EventTypeEnum'
+        count:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        revenue_kobo:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: -9223372036854775808
+          format: int64
+        reason:
+          type: string
+        event_date:
+          type: string
+          format: date
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - batch
+      - count
+      - created_at
+      - event_type
+      - id
+    FlockDailyRecord:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        batch:
+          type: string
+          format: uuid
+          readOnly: true
+        record_date:
+          type: string
+          format: date
+        deaths_count:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        death_cause:
+          type: string
+          maxLength: 200
+        feed_variant:
+          type: string
+          format: uuid
+          nullable: true
+        feed_qty_used:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,11}(?:\.\d{0,3})?$
+        egg_variant:
+          type: string
+          format: uuid
+          nullable: true
+        good_eggs_qty:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,11}(?:\.\d{0,3})?$
+        broken_eggs_qty:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,11}(?:\.\d{0,3})?$
+        medication_note:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - batch
+      - created_at
+      - id
+    FlockStatusEnum:
+      enum:
+      - active
+      - completed
+      - closed
+      type: string
+      description: |-
+        * `active` - Active
+        * `completed` - Completed
+        * `closed` - Closed
+    FlockSummaryResponse:
+      type: object
+      properties:
+        batch_id:
+          type: string
+          format: uuid
+        batch_code:
+          type: string
+        starting_count:
+          type: integer
+        total_deaths:
+          type: integer
+        total_birds_sold:
+          type: integer
+        total_birds_removed:
+          type: integer
+        live_bird_count:
+          type: integer
+        mortality_rate_pct:
+          type: number
+          format: double
+        total_feed_used_qty:
+          type: string
+        total_good_eggs:
+          type: string
+        total_broken_eggs:
+          type: string
+        total_cost_kobo:
+          type: integer
+        total_revenue_kobo:
+          type: integer
+        profit_kobo:
+          type: integer
+      required:
+      - batch_code
+      - batch_id
+      - live_bird_count
+      - mortality_rate_pct
+      - starting_count
+      - total_birds_removed
+      - total_birds_sold
+      - total_broken_eggs
+      - total_deaths
+      - total_feed_used_qty
+      - total_good_eggs
     HealthCheck:
       type: object
       properties:
@@ -4835,6 +6375,75 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/DeliveryZone'
+    PaginatedFieldList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Field'
+    PaginatedFlockBatchNoCostList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/FlockBatchNoCost'
+    PaginatedFlockDailyRecordList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/FlockDailyRecord'
     PaginatedLowStockAlertList:
       type: object
       required:
@@ -4881,6 +6490,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/OfflineStockConflict'
+    PaginatedPlantingCycleList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/PlantingCycle'
     PaginatedPosDeviceList:
       type: object
       required:
@@ -5318,6 +6950,90 @@ components:
           maxLength: 80
         is_active:
           type: boolean
+    PatchedFieldRequest:
+      type: object
+      properties:
+        business_unit:
+          type: string
+          format: uuid
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        area_value:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,7}(?:\.\d{0,3})?$
+        area_unit:
+          $ref: '#/components/schemas/AreaUnitEnum'
+        location_note:
+          type: string
+          maxLength: 200
+        is_active:
+          type: boolean
+    PatchedFlockBatchNoCostRequest:
+      type: object
+      properties:
+        business_unit:
+          type: string
+          format: uuid
+        bird_type:
+          type: string
+          minLength: 1
+          description: e.g. Layers, Broilers, Noilers
+          maxLength: 80
+        source:
+          type: string
+          maxLength: 160
+        arrival_date:
+          type: string
+          format: date
+        starting_count:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        house:
+          type: string
+          maxLength: 80
+        status:
+          $ref: '#/components/schemas/FlockStatusEnum'
+        bird_variant:
+          type: string
+          format: uuid
+          nullable: true
+        egg_variant:
+          type: string
+          format: uuid
+          nullable: true
+        notes:
+          type: string
+    PatchedPlantingCycleRequest:
+      type: object
+      properties:
+        business_unit:
+          type: string
+          format: uuid
+        field:
+          type: string
+          format: uuid
+        crop_name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        area_planted:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,7}(?:\.\d{0,3})?$
+        planting_date:
+          type: string
+          format: date
+        expected_harvest_date:
+          type: string
+          format: date
+        status:
+          $ref: '#/components/schemas/CycleStatusEnum'
+        notes:
+          type: string
     PatchedPosDeviceRequest:
       type: object
       properties:
@@ -5622,6 +7338,95 @@ components:
         * `paid` - Paid
         * `partially_refunded` - Partially refunded
         * `refunded` - Refunded
+    PlantingCycle:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        business_unit:
+          type: string
+          format: uuid
+        field:
+          type: string
+          format: uuid
+        crop_field_name:
+          type: string
+          readOnly: true
+        cycle_code:
+          type: string
+          readOnly: true
+        crop_name:
+          type: string
+          maxLength: 120
+        area_planted:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,7}(?:\.\d{0,3})?$
+        planting_date:
+          type: string
+          format: date
+        expected_harvest_date:
+          type: string
+          format: date
+        actual_harvest_date:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+        status:
+          $ref: '#/components/schemas/CycleStatusEnum'
+        notes:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - actual_harvest_date
+      - area_planted
+      - business_unit
+      - created_at
+      - crop_field_name
+      - crop_name
+      - cycle_code
+      - expected_harvest_date
+      - field
+      - id
+    PlantingCycleRequest:
+      type: object
+      properties:
+        business_unit:
+          type: string
+          format: uuid
+        field:
+          type: string
+          format: uuid
+        crop_name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        area_planted:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,7}(?:\.\d{0,3})?$
+        planting_date:
+          type: string
+          format: date
+        expected_harvest_date:
+          type: string
+          format: date
+        status:
+          $ref: '#/components/schemas/CycleStatusEnum'
+        notes:
+          type: string
+      required:
+      - area_planted
+      - business_unit
+      - crop_name
+      - expected_harvest_date
+      - field
     PosBootstrapResponse:
       type: object
       properties:
