@@ -500,6 +500,22 @@ export interface paths {
         patch: operations["customers_partial_update"];
         trace?: never;
     };
+    "/api/v1/dashboard/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["dashboard_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/delivery-zones/": {
         parameters: {
             query?: never;
@@ -530,6 +546,70 @@ export interface paths {
         options?: never;
         head?: never;
         patch: operations["delivery_zones_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/expense-categories/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["expense_categories_list"];
+        put?: never;
+        post: operations["expense_categories_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/expense-categories/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["expense_categories_retrieve"];
+        put: operations["expense_categories_update"];
+        post?: never;
+        delete: operations["expense_categories_destroy"];
+        options?: never;
+        head?: never;
+        patch: operations["expense_categories_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/expenses/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["expenses_list"];
+        put?: never;
+        post: operations["expenses_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/expenses/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["expenses_retrieve"];
+        put: operations["expenses_update"];
+        post?: never;
+        delete: operations["expenses_destroy"];
+        options?: never;
+        head?: never;
+        patch: operations["expenses_partial_update"];
         trace?: never;
     };
     "/api/v1/inventory/adjustments/": {
@@ -1113,6 +1193,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/reports/{report_type}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["reports_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/daily/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["reports_daily_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/daily/{id}/pdf/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["reports_daily_pdf_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/daily/{id}/regenerate/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["reports_daily_regenerate_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/daily/{id}/resend/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["reports_daily_resend_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/settings/": {
         parameters: {
             query?: never;
@@ -1512,6 +1672,12 @@ export interface components {
             /** Format: date-time */
             readonly created_at: string;
         };
+        BestSeller: {
+            sku: string;
+            product_name: string;
+            qty_sold: string;
+            revenue_kobo: number;
+        };
         Brand: {
             /** Format: uuid */
             readonly id: string;
@@ -1810,6 +1976,41 @@ export interface components {
             total_revenue_kobo?: number;
             profit_kobo?: number;
         };
+        DailyReport: {
+            /** Format: uuid */
+            readonly id: string;
+            /** Format: date */
+            readonly report_date: string;
+            /** Format: date-time */
+            readonly window_start: string;
+            /** Format: date-time */
+            readonly window_end: string;
+            readonly version: number;
+            readonly status: components["schemas"]["DailyReportStatusEnum"];
+            readonly summary_json: unknown;
+            readonly recipients_json: unknown;
+            /** Format: date-time */
+            readonly sent_at: string | null;
+            readonly last_error: string;
+            /** Format: date-time */
+            readonly created_at: string;
+            /** Format: date-time */
+            readonly updated_at: string;
+        };
+        /**
+         * @description * `pending` - Pending
+         *     * `generated` - Generated
+         *     * `sent` - Sent
+         *     * `failed` - Failed
+         *     * `updated_needs_regen` - Updated (needs regeneration)
+         * @enum {string}
+         */
+        DailyReportStatusEnum: "pending" | "generated" | "sent" | "failed" | "updated_needs_regen";
+        DashboardResponse: {
+            range: string;
+            current: components["schemas"]["PeriodMetrics"];
+            previous: components["schemas"]["PeriodMetrics"];
+        };
         DeliveryZone: {
             /** Format: uuid */
             readonly id: string;
@@ -1834,6 +2035,56 @@ export interface components {
          * @enum {string}
          */
         EventTypeEnum: "sale" | "removal";
+        Expense: {
+            /** Format: uuid */
+            readonly id: string;
+            /** Format: uuid */
+            business_unit: string;
+            readonly business_unit_name: string;
+            /** Format: uuid */
+            category: string;
+            readonly category_name: string;
+            /** Format: int64 */
+            amount_kobo: number;
+            /** Format: date */
+            expense_date?: string;
+            note?: string;
+            /** Format: uri */
+            receipt_image?: string | null;
+            receipt_url?: string;
+            /** Format: uuid */
+            readonly created_by: string | null;
+            /** Format: date-time */
+            readonly created_at: string;
+        };
+        ExpenseCategory: {
+            /** Format: uuid */
+            readonly id: string;
+            /** Format: uuid */
+            business_unit?: string | null;
+            name: string;
+            is_active?: boolean;
+        };
+        ExpenseCategoryRequest: {
+            /** Format: uuid */
+            business_unit?: string | null;
+            name: string;
+            is_active?: boolean;
+        };
+        ExpenseRequest: {
+            /** Format: uuid */
+            business_unit: string;
+            /** Format: uuid */
+            category: string;
+            /** Format: int64 */
+            amount_kobo: number;
+            /** Format: date */
+            expense_date?: string;
+            note?: string;
+            /** Format: binary */
+            receipt_image?: string | null;
+            receipt_url?: string;
+        };
         Field: {
             /** Format: uuid */
             readonly id: string;
@@ -2151,6 +2402,21 @@ export interface components {
             previous?: string | null;
             results: components["schemas"]["CustomerProfile"][];
         };
+        PaginatedDailyReportList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["DailyReport"][];
+        };
         PaginatedDeliveryZoneList: {
             /** @example 123 */
             count: number;
@@ -2165,6 +2431,36 @@ export interface components {
              */
             previous?: string | null;
             results: components["schemas"]["DeliveryZone"][];
+        };
+        PaginatedExpenseCategoryList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["ExpenseCategory"][];
+        };
+        PaginatedExpenseList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["Expense"][];
         };
         PaginatedFieldList: {
             /** @example 123 */
@@ -2495,6 +2791,26 @@ export interface components {
             estimated_delivery?: string;
             is_active?: boolean;
         };
+        PatchedExpenseCategoryRequest: {
+            /** Format: uuid */
+            business_unit?: string | null;
+            name?: string;
+            is_active?: boolean;
+        };
+        PatchedExpenseRequest: {
+            /** Format: uuid */
+            business_unit?: string;
+            /** Format: uuid */
+            category?: string;
+            /** Format: int64 */
+            amount_kobo?: number;
+            /** Format: date */
+            expense_date?: string;
+            note?: string;
+            /** Format: binary */
+            receipt_image?: string | null;
+            receipt_url?: string;
+        };
         PatchedFieldRequest: {
             /** Format: uuid */
             business_unit?: string;
@@ -2672,6 +2988,29 @@ export interface components {
          * @enum {string}
          */
         PaymentStatusEnum: "unpaid" | "paid" | "partially_refunded" | "refunded";
+        PeriodMetrics: {
+            window_start: string;
+            window_end: string;
+            revenue_kobo: number;
+            refunds_kobo: number;
+            tax_collected_kobo: number;
+            cogs_kobo: number;
+            gross_profit_kobo: number;
+            expenses_kobo: number;
+            inventory_losses_kobo: number;
+            net_profit_kobo: number;
+            orders_count: number;
+            average_sale_kobo: number;
+            low_stock_count: number;
+            stock_value_kobo: number;
+            unpaid_orders_count: number;
+            unpaid_orders_total_kobo: number;
+            payment_methods: {
+                [key: string]: number;
+            };
+            best_sellers: components["schemas"]["BestSeller"][];
+            by_business_unit: components["schemas"]["UnitBreakdown"][];
+        };
         PlantingCycle: {
             /** Format: uuid */
             readonly id: string;
@@ -3148,6 +3487,12 @@ export interface components {
             readonly refund_amount_kobo: number;
             readonly return_to_stock: boolean;
         };
+        ReportJsonResponse: {
+            report_type: string;
+            headers: string[];
+            rows: unknown[][];
+            summary: components["schemas"]["PeriodMetrics"];
+        };
         ResolveConflictRequest: {
             resolution_note: string;
         };
@@ -3389,6 +3734,19 @@ export interface components {
             secret: string;
             provisioning_uri: string;
             qr_code_data_uri: string;
+        };
+        UnitBreakdown: {
+            /** Format: uuid */
+            business_unit_id: string;
+            business_unit_name: string;
+            orders_count: number;
+            revenue_kobo: number;
+            refunds_kobo: number;
+            cogs_kobo: number;
+            gross_profit_kobo: number;
+            expenses_kobo: number;
+            inventory_losses_kobo: number;
+            net_profit_kobo: number;
         };
         UnitMembership: {
             /** Format: uuid */
@@ -4846,6 +5204,30 @@ export interface operations {
             };
         };
     };
+    dashboard_retrieve: {
+        parameters: {
+            query?: {
+                business_unit?: string;
+                from?: string;
+                range?: string;
+                to?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DashboardResponse"];
+                };
+            };
+        };
+    };
     delivery_zones_list: {
         parameters: {
             query?: {
@@ -4994,6 +5376,315 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DeliveryZone"];
+                };
+            };
+        };
+    };
+    expense_categories_list: {
+        parameters: {
+            query?: {
+                business_unit?: string;
+                is_active?: boolean;
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+                /** @description A search term. */
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedExpenseCategoryList"];
+                };
+            };
+        };
+    };
+    expense_categories_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExpenseCategoryRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ExpenseCategoryRequest"];
+                "multipart/form-data": components["schemas"]["ExpenseCategoryRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExpenseCategory"];
+                };
+            };
+        };
+    };
+    expense_categories_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this expense category. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExpenseCategory"];
+                };
+            };
+        };
+    };
+    expense_categories_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this expense category. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExpenseCategoryRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ExpenseCategoryRequest"];
+                "multipart/form-data": components["schemas"]["ExpenseCategoryRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExpenseCategory"];
+                };
+            };
+        };
+    };
+    expense_categories_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this expense category. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    expense_categories_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this expense category. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedExpenseCategoryRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedExpenseCategoryRequest"];
+                "multipart/form-data": components["schemas"]["PatchedExpenseCategoryRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExpenseCategory"];
+                };
+            };
+        };
+    };
+    expenses_list: {
+        parameters: {
+            query?: {
+                business_unit?: string;
+                category?: string;
+                expense_date?: string;
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+                /** @description A search term. */
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedExpenseList"];
+                };
+            };
+        };
+    };
+    expenses_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExpenseRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ExpenseRequest"];
+                "multipart/form-data": components["schemas"]["ExpenseRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Expense"];
+                };
+            };
+        };
+    };
+    expenses_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this expense. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Expense"];
+                };
+            };
+        };
+    };
+    expenses_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this expense. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExpenseRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ExpenseRequest"];
+                "multipart/form-data": components["schemas"]["ExpenseRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Expense"];
+                };
+            };
+        };
+    };
+    expenses_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this expense. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    expenses_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this expense. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedExpenseRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedExpenseRequest"];
+                "multipart/form-data": components["schemas"]["PatchedExpenseRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Expense"];
                 };
             };
         };
@@ -6506,6 +7197,124 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Purchase"];
+                };
+            };
+        };
+    };
+    reports_retrieve: {
+        parameters: {
+            query?: {
+                business_unit?: string;
+                export?: string;
+                from?: string;
+                range?: string;
+                to?: string;
+            };
+            header?: never;
+            path: {
+                report_type: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportJsonResponse"];
+                };
+            };
+        };
+    };
+    reports_daily_list: {
+        parameters: {
+            query?: {
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+                /** @description A search term. */
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedDailyReportList"];
+                };
+            };
+        };
+    };
+    reports_daily_pdf_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string;
+                };
+            };
+        };
+    };
+    reports_daily_regenerate_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DailyReport"];
+                };
+            };
+        };
+    };
+    reports_daily_resend_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DailyReport"];
                 };
             };
         };
