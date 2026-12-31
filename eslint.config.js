@@ -3,7 +3,7 @@ import tseslint from "typescript-eslint";
 import reactHooks from "eslint-plugin-react-hooks";
 
 export default tseslint.config(
-  { ignores: ["dist/**", "src/api/schema.d.ts", "node_modules/**"] },
+  { ignores: ["dist/**", "public/sw.js", "src/api/schema.d.ts", "node_modules/**"] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {

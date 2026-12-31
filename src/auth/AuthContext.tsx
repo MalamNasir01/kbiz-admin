@@ -24,7 +24,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setLoading(true);
     try {
       const { data } = await apiClient.GET("/api/v1/auth/me/");
-      setUser(data ?? null);
+      if (data) {
+        setUser(data);
+        window.localStorage.setItem("kbiz_pos_unlocked", "1");
+      } else {
+        setUser(null);
+      }
     } catch {
       setUser(null);
     } finally {
