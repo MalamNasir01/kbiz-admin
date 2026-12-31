@@ -91,6 +91,18 @@ export function AdminShell({ children }: { children: ReactNode }) {
             >
               Purchasing
             </NavLink>
+            <NavLink
+              to="/expenses"
+              className={({ isActive }) => `${styles.navLink} ${isActive ? styles.navActive : ""}`}
+            >
+              Expenses
+            </NavLink>
+            <NavLink
+              to="/reports"
+              className={({ isActive }) => `${styles.navLink} ${isActive ? styles.navActive : ""}`}
+            >
+              Reports &amp; Daily PDF
+            </NavLink>
           </>
         )}
         {canFarm && (

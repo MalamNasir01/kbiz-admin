@@ -5,11 +5,13 @@ import { AdminShell } from "./components/AdminShell";
 import { CatalogPage } from "./pages/CatalogPage";
 import { CropsPage } from "./pages/CropsPage";
 import { DashboardHome } from "./pages/DashboardHome";
+import { ExpensesPage } from "./pages/ExpensesPage";
 import { InventoryPage } from "./pages/InventoryPage";
 import { LoginPage } from "./pages/LoginPage";
 import { OrdersPage } from "./pages/OrdersPage";
 import { PoultryPage } from "./pages/PoultryPage";
 import { PurchasingPage } from "./pages/PurchasingPage";
+import { ReportsPage } from "./pages/ReportsPage";
 
 const PosApp = lazy(() => import("./pos/PosApp"));
 
@@ -118,6 +120,22 @@ export function App() {
             element={
               <AdminRoute>
                 <CropsPage />
+              </AdminRoute>
+            }
+          />
+          <Route
+            path="/expenses"
+            element={
+              <AdminRoute>
+                <ExpensesPage />
+              </AdminRoute>
+            }
+          />
+          <Route
+            path="/reports"
+            element={
+              <AdminRoute>
+                <ReportsPage />
               </AdminRoute>
             }
           />
