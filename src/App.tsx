@@ -6,6 +6,7 @@ import { CatalogPage } from "./pages/CatalogPage";
 import { DashboardHome } from "./pages/DashboardHome";
 import { InventoryPage } from "./pages/InventoryPage";
 import { LoginPage } from "./pages/LoginPage";
+import { OrdersPage } from "./pages/OrdersPage";
 import { PurchasingPage } from "./pages/PurchasingPage";
 
 const PosApp = lazy(() => import("./pos/PosApp"));
@@ -66,6 +67,14 @@ export function App() {
             element={
               <AdminRoute>
                 <InventoryPage />
+              </AdminRoute>
+            }
+          />
+          <Route
+            path="/orders"
+            element={
+              <AdminRoute>
+                <OrdersPage />
               </AdminRoute>
             }
           />

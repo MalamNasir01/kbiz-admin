@@ -76,12 +76,20 @@ export function AdminShell({ children }: { children: ReactNode }) {
           Inventory &amp; Ledger
         </NavLink>
         {canManage && (
-          <NavLink
-            to="/purchasing"
-            className={({ isActive }) => `${styles.navLink} ${isActive ? styles.navActive : ""}`}
-          >
-            Purchasing
-          </NavLink>
+          <>
+            <NavLink
+              to="/orders"
+              className={({ isActive }) => `${styles.navLink} ${isActive ? styles.navActive : ""}`}
+            >
+              Orders (Kanban)
+            </NavLink>
+            <NavLink
+              to="/purchasing"
+              className={({ isActive }) => `${styles.navLink} ${isActive ? styles.navActive : ""}`}
+            >
+              Purchasing
+            </NavLink>
+          </>
         )}
       </nav>
 
