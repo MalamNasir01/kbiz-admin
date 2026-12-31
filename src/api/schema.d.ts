@@ -580,6 +580,22 @@ export interface paths {
         patch: operations["orders_delivery_fee_partial_update"];
         trace?: never;
     };
+    "/api/v1/orders/{id}/invoice.pdf/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["orders_invoice.pdf_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/orders/{id}/payments/": {
         parameters: {
             query?: never;
@@ -590,6 +606,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["orders_payments_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/orders/{id}/receipt/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["orders_receipt_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -622,6 +654,171 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["orders_transition_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pos/bootstrap/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Returns everything the offline POS PWA needs after one online login.
+         *     Physically omits all buying_cost_kobo and profit fields so zero cost data
+         *     is ever stored in the browser's IndexedDB.
+         */
+        get: operations["pos_bootstrap_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pos/devices/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["pos_devices_list"];
+        put?: never;
+        post: operations["pos_devices_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pos/devices/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["pos_devices_retrieve"];
+        put: operations["pos_devices_update"];
+        post?: never;
+        delete: operations["pos_devices_destroy"];
+        options?: never;
+        head?: never;
+        patch: operations["pos_devices_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/pos/held-sales/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["pos_held_sales_list"];
+        put?: never;
+        post: operations["pos_held_sales_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pos/held-sales/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["pos_held_sales_retrieve"];
+        put: operations["pos_held_sales_update"];
+        post?: never;
+        delete: operations["pos_held_sales_destroy"];
+        options?: never;
+        head?: never;
+        patch: operations["pos_held_sales_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/pos/sales/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["pos_sales_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pos/shifts/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["pos_shifts_list"];
+        put?: never;
+        post: operations["pos_shifts_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pos/shifts/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["pos_shifts_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pos/shifts/{id}/close/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["pos_shifts_close_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pos/sync/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["pos_sync_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1177,6 +1374,11 @@ export interface components {
             /** Format: decimal */
             qty: string;
         };
+        CloseShiftRequestRequest: {
+            counted_cash_kobo: number;
+            /** @default  */
+            closing_note: string;
+        };
         /**
          * @description * `open` - Open
          *     * `resolved` - Resolved
@@ -1312,13 +1514,6 @@ export interface components {
             qty_delta: string;
             reason: string;
         };
-        /**
-         * @description * `cash` - Cash
-         *     * `bank_transfer` - Bank transfer
-         *     * `card_terminal` - Card terminal
-         * @enum {string}
-         */
-        MethodEnum: "cash" | "bank_transfer" | "card_terminal";
         OfflineStockConflict: {
             /** Format: uuid */
             readonly id: string;
@@ -1498,6 +1693,51 @@ export interface components {
              */
             previous?: string | null;
             results: components["schemas"]["OfflineStockConflict"][];
+        };
+        PaginatedPosDeviceList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["PosDevice"][];
+        };
+        PaginatedPosHeldSaleList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["PosHeldSale"][];
+        };
+        PaginatedPosShiftList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["PosShift"][];
         };
         PaginatedProductList: {
             /** @example 123 */
@@ -1693,6 +1933,22 @@ export interface components {
             estimated_delivery?: string;
             is_active?: boolean;
         };
+        PatchedPosDeviceRequest: {
+            /** Format: uuid */
+            business_unit?: string;
+            /** @description Unique short prefix (e.g. POS01) so offline receipt numbers never clash. */
+            device_code?: string;
+            name?: string;
+            is_active?: boolean;
+        };
+        PatchedPosHeldSaleRequest: {
+            /** Format: uuid */
+            business_unit?: string;
+            /** Format: uuid */
+            shift?: string | null;
+            label?: string;
+            items_json?: unknown;
+        };
         PatchedProductRequest: {
             /** Format: uuid */
             business_unit?: string;
@@ -1788,7 +2044,7 @@ export interface components {
             readonly id: string;
             /** Format: uuid */
             readonly sale: string;
-            readonly method: components["schemas"]["MethodEnum"];
+            readonly method: components["schemas"]["PaymentMethodEnum"];
             readonly amount_kobo: number;
             readonly provider: string;
             readonly reference: string;
@@ -1798,6 +2054,13 @@ export interface components {
             readonly recorded_at: string;
         };
         /**
+         * @description * `cash` - Cash
+         *     * `bank_transfer` - Bank transfer
+         *     * `card_terminal` - Card terminal
+         * @enum {string}
+         */
+        PaymentMethodEnum: "cash" | "bank_transfer" | "card_terminal";
+        /**
          * @description * `unpaid` - Unpaid
          *     * `paid` - Paid
          *     * `partially_refunded` - Partially refunded
@@ -1805,6 +2068,150 @@ export interface components {
          * @enum {string}
          */
         PaymentStatusEnum: "unpaid" | "paid" | "partially_refunded" | "refunded";
+        PosBootstrapResponse: {
+            business_name: string;
+            contact_phone: string;
+            physical_address: string;
+            tax_enabled: boolean;
+            tax_rate_bps: number;
+            tax_label: string;
+            units: components["schemas"]["PosBootstrapUnit"][];
+            devices: components["schemas"]["PosDevice"][];
+            catalog: components["schemas"]["ProductVariantNoCost"][];
+        };
+        PosBootstrapUnit: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            receipt_prefix: string;
+            max_discount_bps: number;
+        };
+        PosDevice: {
+            /** Format: uuid */
+            readonly id: string;
+            /** Format: uuid */
+            business_unit: string;
+            /** @description Unique short prefix (e.g. POS01) so offline receipt numbers never clash. */
+            device_code: string;
+            name: string;
+            is_active?: boolean;
+            /** Format: date-time */
+            readonly last_sync_at: string | null;
+        };
+        PosDeviceRequest: {
+            /** Format: uuid */
+            business_unit: string;
+            /** @description Unique short prefix (e.g. POS01) so offline receipt numbers never clash. */
+            device_code: string;
+            name: string;
+            is_active?: boolean;
+        };
+        PosHeldSale: {
+            /** Format: uuid */
+            readonly id: string;
+            /** Format: uuid */
+            business_unit: string;
+            /** Format: uuid */
+            shift?: string | null;
+            label?: string;
+            items_json?: unknown;
+            /** Format: date-time */
+            readonly created_at: string;
+        };
+        PosHeldSaleRequest: {
+            /** Format: uuid */
+            business_unit: string;
+            /** Format: uuid */
+            shift?: string | null;
+            label?: string;
+            items_json?: unknown;
+        };
+        PosSaleItemRequestRequest: {
+            /** Format: uuid */
+            variant_id: string;
+            /** Format: decimal */
+            qty: string;
+            /** @default false */
+            force_wholesale: boolean;
+        };
+        PosSaleRequestRequest: {
+            /** Format: uuid */
+            client_uuid: string;
+            /** Format: uuid */
+            business_unit: string;
+            items: components["schemas"]["PosSaleItemRequestRequest"][];
+            payment_method: components["schemas"]["PaymentMethodEnum"];
+            /** @default 0 */
+            discount_kobo: number;
+            /** Format: uuid */
+            customer_id?: string | null;
+            /** @default  */
+            customer_name: string;
+            /** Format: uuid */
+            shift_id?: string | null;
+            /** @default  */
+            device_code: string;
+            /** @default  */
+            offline_receipt_number: string;
+            /** @default false */
+            is_offline_sale: boolean;
+            /** Format: date-time */
+            offline_occurred_at?: string | null;
+            /** @default  */
+            payment_reference: string;
+        };
+        PosSaleResponse: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            client_uuid: string;
+            order_number: string;
+            created: boolean;
+            conflict_count: number;
+            subtotal_kobo: number;
+            discount_kobo: number;
+            tax_kobo: number;
+            total_kobo: number;
+            lines: components["schemas"]["PublicSaleLine"][];
+        };
+        PosShift: {
+            /** Format: uuid */
+            readonly id: string;
+            /** Format: uuid */
+            business_unit: string;
+            /** Format: uuid */
+            readonly cashier: string;
+            readonly cashier_name: string;
+            /** Format: uuid */
+            device?: string | null;
+            readonly status: components["schemas"]["ShiftStatusEnum"];
+            /** Format: int64 */
+            opening_cash_kobo?: number;
+            readonly expected_cash_kobo: number;
+            readonly counted_cash_kobo: number | null;
+            readonly difference_kobo: number | null;
+            /** Format: date-time */
+            readonly opened_at: string;
+            /** Format: date-time */
+            readonly closed_at: string | null;
+            readonly closing_note: string;
+        };
+        PosShiftRequest: {
+            /** Format: uuid */
+            business_unit: string;
+            /** Format: uuid */
+            device?: string | null;
+            /** Format: int64 */
+            opening_cash_kobo?: number;
+        };
+        PosSyncBatchRequestRequest: {
+            sales: components["schemas"]["PosSaleRequestRequest"][];
+        };
+        PosSyncBatchResponse: {
+            /** Format: date-time */
+            synced_at: string;
+            results: components["schemas"]["PosSaleResponse"][];
+        };
         /**
          * @description * `retail` - Retail
          *     * `wholesale` - Wholesale
@@ -2017,6 +2424,33 @@ export interface components {
          * @enum {string}
          */
         PurchaseStatusEnum: "draft" | "received" | "cancelled";
+        ReceiptLine: {
+            name: string;
+            variant_label: string;
+            sku: string;
+            qty: string;
+            unit_price_kobo: number;
+            line_total_kobo: number;
+        };
+        ReceiptResponse: {
+            business_name: string;
+            business_unit_name: string;
+            contact_phone: string;
+            physical_address: string;
+            receipt_number: string;
+            is_copy: boolean;
+            print_count: number;
+            printed_at: string;
+            customer_name: string;
+            payment_status: string;
+            subtotal_kobo: number;
+            discount_kobo: number;
+            tax_kobo: number;
+            delivery_fee_kobo: number | null;
+            total_kobo: number;
+            footer_note: string;
+            lines: components["schemas"]["ReceiptLine"][];
+        };
         ReconciliationResponse: {
             checked_count: number;
             discrepancy_count: number;
@@ -2026,7 +2460,7 @@ export interface components {
             }[];
         };
         RecordPaymentRequestRequest: {
-            method: components["schemas"]["MethodEnum"];
+            method: components["schemas"]["PaymentMethodEnum"];
             amount_kobo: number;
             /** @default  */
             reference: string;
@@ -2040,7 +2474,7 @@ export interface components {
             return_to_stock: boolean;
         };
         RecordRefundRequestRequest: {
-            method: components["schemas"]["MethodEnum"];
+            method: components["schemas"]["PaymentMethodEnum"];
             reason: string;
             /** @default false */
             is_void: boolean;
@@ -2051,7 +2485,7 @@ export interface components {
             readonly id: string;
             readonly refund_number: string;
             readonly is_void: boolean;
-            readonly method: components["schemas"]["MethodEnum"];
+            readonly method: components["schemas"]["PaymentMethodEnum"];
             readonly total_refund_kobo: number;
             readonly reason: string;
             /** Format: uuid */
@@ -2084,6 +2518,12 @@ export interface components {
          * @enum {string}
          */
         RoleEnum: "owner" | "manager" | "cashier" | "farm_staff" | "customer";
+        /**
+         * @description * `open` - Open
+         *     * `closed` - Closed
+         * @enum {string}
+         */
+        ShiftStatusEnum: "open" | "closed";
         StaffUserCreate: {
             /** Format: uuid */
             readonly id: string;
@@ -3820,6 +4260,28 @@ export interface operations {
             };
         };
     };
+    "orders_invoice.pdf_retrieve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this sale. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string;
+                };
+            };
+        };
+    };
     orders_payments_create: {
         parameters: {
             query?: never;
@@ -3844,6 +4306,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Payment"];
+                };
+            };
+        };
+    };
+    orders_receipt_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this sale. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReceiptResponse"];
                 };
             };
         };
@@ -3900,6 +4384,491 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AdminOrder"];
+                };
+            };
+        };
+    };
+    pos_bootstrap_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PosBootstrapResponse"];
+                };
+            };
+        };
+    };
+    pos_devices_list: {
+        parameters: {
+            query?: {
+                business_unit?: string;
+                is_active?: boolean;
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+                /** @description A search term. */
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedPosDeviceList"];
+                };
+            };
+        };
+    };
+    pos_devices_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PosDeviceRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PosDeviceRequest"];
+                "multipart/form-data": components["schemas"]["PosDeviceRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PosDevice"];
+                };
+            };
+        };
+    };
+    pos_devices_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this pos device. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PosDevice"];
+                };
+            };
+        };
+    };
+    pos_devices_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this pos device. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PosDeviceRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PosDeviceRequest"];
+                "multipart/form-data": components["schemas"]["PosDeviceRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PosDevice"];
+                };
+            };
+        };
+    };
+    pos_devices_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this pos device. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    pos_devices_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this pos device. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedPosDeviceRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedPosDeviceRequest"];
+                "multipart/form-data": components["schemas"]["PatchedPosDeviceRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PosDevice"];
+                };
+            };
+        };
+    };
+    pos_held_sales_list: {
+        parameters: {
+            query?: {
+                business_unit?: string;
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+                /** @description A search term. */
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedPosHeldSaleList"];
+                };
+            };
+        };
+    };
+    pos_held_sales_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PosHeldSaleRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PosHeldSaleRequest"];
+                "multipart/form-data": components["schemas"]["PosHeldSaleRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PosHeldSale"];
+                };
+            };
+        };
+    };
+    pos_held_sales_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this pos held sale. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PosHeldSale"];
+                };
+            };
+        };
+    };
+    pos_held_sales_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this pos held sale. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PosHeldSaleRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PosHeldSaleRequest"];
+                "multipart/form-data": components["schemas"]["PosHeldSaleRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PosHeldSale"];
+                };
+            };
+        };
+    };
+    pos_held_sales_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this pos held sale. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    pos_held_sales_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this pos held sale. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedPosHeldSaleRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedPosHeldSaleRequest"];
+                "multipart/form-data": components["schemas"]["PatchedPosHeldSaleRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PosHeldSale"];
+                };
+            };
+        };
+    };
+    pos_sales_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PosSaleRequestRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PosSaleRequestRequest"];
+                "multipart/form-data": components["schemas"]["PosSaleRequestRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PosSaleResponse"];
+                };
+            };
+        };
+    };
+    pos_shifts_list: {
+        parameters: {
+            query?: {
+                business_unit?: string;
+                /** @description Which field to use when ordering the results. */
+                ordering?: string;
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+                /** @description A search term. */
+                search?: string;
+                /**
+                 * @description * `open` - Open
+                 *     * `closed` - Closed
+                 */
+                status?: "closed" | "open";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedPosShiftList"];
+                };
+            };
+        };
+    };
+    pos_shifts_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PosShiftRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PosShiftRequest"];
+                "multipart/form-data": components["schemas"]["PosShiftRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PosShift"];
+                };
+            };
+        };
+    };
+    pos_shifts_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this pos shift. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PosShift"];
+                };
+            };
+        };
+    };
+    pos_shifts_close_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this pos shift. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CloseShiftRequestRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["CloseShiftRequestRequest"];
+                "multipart/form-data": components["schemas"]["CloseShiftRequestRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PosShift"];
+                };
+            };
+        };
+    };
+    pos_sync_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PosSyncBatchRequestRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PosSyncBatchRequestRequest"];
+                "multipart/form-data": components["schemas"]["PosSyncBatchRequestRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PosSyncBatchResponse"];
                 };
             };
         };

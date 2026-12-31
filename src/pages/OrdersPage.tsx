@@ -8,7 +8,7 @@ import styles from "./OrdersPage.module.css";
 
 type Order = components["schemas"]["AdminOrder"];
 type OrderStatus = components["schemas"]["OrderStatusEnum"];
-type PaymentMethod = components["schemas"]["MethodEnum"];
+type PaymentMethod = components["schemas"]["PaymentMethodEnum"];
 
 const COLUMNS: { status: OrderStatus; label: string }[] = [
   { status: "new", label: "New" },
@@ -255,6 +255,16 @@ export function OrdersPage() {
             <strong>{selectedOrder.payment_status}</strong> · Total:{" "}
             <strong>{formatNairaFromKobo(selectedOrder.total_kobo)}</strong>
           </p>
+          <div style={{ margin: "0.75rem 0" }}>
+            <a
+              href={`/api/v1/orders/${selectedOrder.id}/invoice.pdf`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={tbl.secondaryBtn}
+            >
+              Download A4 PDF Invoice
+            </a>
+          </div>
 
           <h3>Items</h3>
           <ul>

@@ -22,6 +22,23 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
   return <>{children}</>;
 }
 
+function PosRoute({ children }: { children: React.ReactNode }) {
+  const { user, loading } = useAuth();
+  const offlineUnlocked =
+    typeof navigator !== "undefined" &&
+    !navigator.onLine &&
+    typeof window !== "undefined" &&
+    window.localStorage.getItem("kbiz_pos_unlocked") === "1";
+
+  if (loading && !offlineUnlocked) {
+    return <p style={{ padding: "2rem" }}>Loading POS session...</p>;
+  }
+  if (!user && !offlineUnlocked) {
+    return <Navigate to="/login" replace />;
+  }
+  return <>{children}</>;
+}
+
 function AdminRoute({ children }: { children: React.ReactNode }) {
   return (
     <ProtectedRoute>
@@ -39,11 +56,11 @@ export function App() {
           <Route
             path="/pos/*"
             element={
-              <ProtectedRoute>
+              <PosRoute>
                 <Suspense fallback={<p style={{ padding: "2rem" }}>Loading POS...</p>}>
                   <PosApp />
                 </Suspense>
-              </ProtectedRoute>
+              </PosRoute>
             }
           />
           <Route
