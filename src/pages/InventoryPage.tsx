@@ -7,6 +7,7 @@ import styles from "./AdminTables.module.css";
 type BalanceRow = components["schemas"]["StockBalanceNoCost"];
 type MovementRow = components["schemas"]["StockMovementNoCost"];
 type AlertRow = components["schemas"]["LowStockAlert"];
+type ConflictRow = components["schemas"]["OfflineStockConflict"];
 type ManualType = components["schemas"]["ManualMovementTypeEnum"];
 
 export function InventoryPage() {
@@ -14,6 +15,7 @@ export function InventoryPage() {
   const [balances, setBalances] = useState<BalanceRow[]>([]);
   const [movements, setMovements] = useState<MovementRow[]>([]);
   const [alerts, setAlerts] = useState<AlertRow[]>([]);
+  const [conflicts, setConflicts] = useState<ConflictRow[]>([]);
   const [reconcileMsg, setReconcileMsg] = useState("");
 
   // Adjustment form state
@@ -35,10 +37,12 @@ export function InventoryPage() {
     setMovements(movRes.data?.results ?? []);
 
     if (canManage) {
-      const alertRes = await apiClient.GET("/api/v1/inventory/low-stock-alerts/", {
-        params: { query },
-      });
+      const [alertRes, conflictRes] = await Promise.all([
+        apiClient.GET("/api/v1/inventory/low-stock-alerts/", { params: { query } }),
+        apiClient.GET("/api/v1/inventory/offline-conflicts/", { params: { query } }),
+      ]);
       setAlerts(alertRes.data?.results ?? []);
+      setConflicts(conflictRes.data?.results ?? []);
     }
   }, [selectedUnitId, canManage]);
 
@@ -85,6 +89,17 @@ export function InventoryPage() {
     await ensureCsrfCookie();
     await apiClient.POST("/api/v1/inventory/low-stock-alerts/{id}/ack/", {
       params: { path: { id } },
+    });
+    await loadAll();
+  }
+
+  async function handleResolveConflict(id: string) {
+    const note = window.prompt("Resolution note (e.g. Stock recounted and adjusted):", "Recounted & reconciled");
+    if (!note) return;
+    await ensureCsrfCookie();
+    await apiClient.POST("/api/v1/inventory/offline-conflicts/{id}/resolve/", {
+      params: { path: { id } },
+      body: { resolution_note: note },
     });
     await loadAll();
   }
@@ -235,6 +250,52 @@ export function InventoryPage() {
                           onClick={() => void handleAckAlert(a.id)}
                         >
                           Acknowledge
+                        </button>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
+
+      {canManage && conflicts.length > 0 && (
+        <section className={styles.panel}>
+          <h2>Offline POS Oversell Conflicts</h2>
+          <div className={styles.tableWrap}>
+            <table className={styles.table}>
+              <thead>
+                <tr>
+                  <th>SKU</th>
+                  <th>Product</th>
+                  <th>Requested Qty</th>
+                  <th>Available Before</th>
+                  <th>Shortfall</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {conflicts.map((c) => (
+                  <tr key={c.id}>
+                    <td>{c.sku}</td>
+                    <td>{c.product_name}</td>
+                    <td>{c.sold_qty}</td>
+                    <td>{c.available_at_sync_qty}</td>
+                    <td>
+                      <strong>{c.shortfall_qty}</strong>
+                    </td>
+                    <td>
+                      {c.status === "resolved" ? (
+                        <span className={styles.badgeOk}>Resolved ({c.resolution_note})</span>
+                      ) : (
+                        <button
+                          type="button"
+                          className={styles.secondaryBtn}
+                          onClick={() => void handleResolveConflict(c.id)}
+                        >
+                          Resolve Conflict
                         </button>
                       )}
                     </td>
