@@ -4218,6 +4218,83 @@ paths:
                 items:
                   $ref: '#/components/schemas/DeliveryZone'
           description: ''
+  /api/v1/storefront/my-orders/:
+    get:
+      operationId: storefront_my_orders_list
+      parameters:
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      tags:
+      - storefront
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedPublicOrderSummaryList'
+          description: ''
+  /api/v1/storefront/my-profile/:
+    get:
+      operationId: storefront_my_profile_retrieve
+      tags:
+      - Storefront
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerSelfProfile'
+          description: ''
+    patch:
+      operationId: storefront_my_profile_partial_update
+      tags:
+      - Storefront
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedCustomerSelfProfileRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedCustomerSelfProfileRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedCustomerSelfProfileRequest'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerSelfProfile'
+          description: ''
   /api/v1/storefront/orders/:
     post:
       operationId: storefront_orders_create
@@ -6112,6 +6189,37 @@ components:
       required:
       - full_name
       - phone_e164
+    CustomerSelfProfile:
+      type: object
+      description: Self-service profile for Customer role; is_wholesale is strictly
+        read-only.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        full_name:
+          type: string
+          maxLength: 160
+        phone_e164:
+          type: string
+          maxLength: 20
+        is_wholesale:
+          type: boolean
+          readOnly: true
+        default_address:
+          type: string
+        state:
+          type: string
+          maxLength: 80
+        area_landmark:
+          type: string
+          maxLength: 160
+      required:
+      - full_name
+      - id
+      - is_wholesale
+      - phone_e164
     CycleStatusEnum:
       enum:
       - planned
@@ -7463,6 +7571,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/ProductVariantNoCost'
+    PaginatedPublicOrderSummaryList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/PublicOrderSummary'
     PaginatedPurchaseList:
       type: object
       required:
@@ -7764,6 +7895,27 @@ components:
           maxLength: 160
         notes:
           type: string
+    PatchedCustomerSelfProfileRequest:
+      type: object
+      description: Self-service profile for Customer role; is_wholesale is strictly
+        read-only.
+      properties:
+        full_name:
+          type: string
+          minLength: 1
+          maxLength: 160
+        phone_e164:
+          type: string
+          minLength: 1
+          maxLength: 20
+        default_address:
+          type: string
+        state:
+          type: string
+          maxLength: 80
+        area_landmark:
+          type: string
+          maxLength: 160
     PatchedDeliveryZoneRequest:
       type: object
       properties:

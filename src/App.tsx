@@ -2,6 +2,7 @@ import { Suspense, lazy } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { AuthProvider, useAuth } from "./auth/AuthContext";
 import { AdminShell } from "./components/AdminShell";
+import { AuditLogPage } from "./pages/AuditLogPage";
 import { CatalogPage } from "./pages/CatalogPage";
 import { CropsPage } from "./pages/CropsPage";
 import { DashboardHome } from "./pages/DashboardHome";
@@ -12,6 +13,8 @@ import { OrdersPage } from "./pages/OrdersPage";
 import { PoultryPage } from "./pages/PoultryPage";
 import { PurchasingPage } from "./pages/PurchasingPage";
 import { ReportsPage } from "./pages/ReportsPage";
+import { SettingsPage } from "./pages/SettingsPage";
+import { StaffPage } from "./pages/StaffPage";
 
 const PosApp = lazy(() => import("./pos/PosApp"));
 
@@ -136,6 +139,30 @@ export function App() {
             element={
               <AdminRoute>
                 <ReportsPage />
+              </AdminRoute>
+            }
+          />
+          <Route
+            path="/staff"
+            element={
+              <AdminRoute>
+                <StaffPage />
+              </AdminRoute>
+            }
+          />
+          <Route
+            path="/settings"
+            element={
+              <AdminRoute>
+                <SettingsPage />
+              </AdminRoute>
+            }
+          />
+          <Route
+            path="/audit"
+            element={
+              <AdminRoute>
+                <AuditLogPage />
               </AdminRoute>
             }
           />

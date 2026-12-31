@@ -103,6 +103,28 @@ export function AdminShell({ children }: { children: ReactNode }) {
             >
               Reports &amp; Daily PDF
             </NavLink>
+            <NavLink
+              to="/staff"
+              className={({ isActive }) => `${styles.navLink} ${isActive ? styles.navActive : ""}`}
+            >
+              Staff &amp; Customers
+            </NavLink>
+          </>
+        )}
+        {user?.role === "owner" && (
+          <>
+            <NavLink
+              to="/settings"
+              className={({ isActive }) => `${styles.navLink} ${isActive ? styles.navActive : ""}`}
+            >
+              Settings &amp; 2FA
+            </NavLink>
+            <NavLink
+              to="/audit"
+              className={({ isActive }) => `${styles.navLink} ${isActive ? styles.navActive : ""}`}
+            >
+              Audit Log
+            </NavLink>
           </>
         )}
         {canFarm && (
