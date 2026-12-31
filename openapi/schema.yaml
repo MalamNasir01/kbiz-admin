@@ -1052,6 +1052,174 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/v1/delivery-zones/:
+    get:
+      operationId: delivery_zones_list
+      parameters:
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      tags:
+      - delivery-zones
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedDeliveryZoneList'
+          description: ''
+    post:
+      operationId: delivery_zones_create
+      tags:
+      - delivery-zones
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeliveryZoneRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/DeliveryZoneRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/DeliveryZoneRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeliveryZone'
+          description: ''
+  /api/v1/delivery-zones/{id}/:
+    get:
+      operationId: delivery_zones_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this delivery zone.
+        required: true
+      tags:
+      - delivery-zones
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeliveryZone'
+          description: ''
+    put:
+      operationId: delivery_zones_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this delivery zone.
+        required: true
+      tags:
+      - delivery-zones
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeliveryZoneRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/DeliveryZoneRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/DeliveryZoneRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeliveryZone'
+          description: ''
+    patch:
+      operationId: delivery_zones_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this delivery zone.
+        required: true
+      tags:
+      - delivery-zones
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedDeliveryZoneRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedDeliveryZoneRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedDeliveryZoneRequest'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeliveryZone'
+          description: ''
+    delete:
+      operationId: delivery_zones_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this delivery zone.
+        required: true
+      tags:
+      - delivery-zones
+      security:
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
   /api/v1/inventory/adjustments/:
     post:
       operationId: inventory_adjustments_create
@@ -1365,6 +1533,249 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ReconciliationResponse'
+          description: ''
+  /api/v1/orders/:
+    get:
+      operationId: orders_list
+      parameters:
+      - in: query
+        name: business_unit
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: channel
+        schema:
+          type: string
+          enum:
+          - pos
+          - website
+        description: |-
+          * `website` - Website
+          * `pos` - POS
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: query
+        name: payment_status
+        schema:
+          type: string
+          enum:
+          - paid
+          - partially_refunded
+          - refunded
+          - unpaid
+        description: |-
+          * `unpaid` - Unpaid
+          * `paid` - Paid
+          * `partially_refunded` - Partially refunded
+          * `refunded` - Refunded
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      - in: query
+        name: status
+        schema:
+          type: string
+          enum:
+          - cancelled
+          - confirmed
+          - delivered
+          - new
+          - out_for_delivery
+          - packed
+        description: |-
+          * `new` - New
+          * `confirmed` - Confirmed
+          * `packed` - Packed
+          * `out_for_delivery` - Out for delivery
+          * `delivered` - Delivered
+          * `cancelled` - Cancelled
+      tags:
+      - orders
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedAdminOrderList'
+          description: ''
+  /api/v1/orders/{id}/:
+    get:
+      operationId: orders_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this sale.
+        required: true
+      tags:
+      - orders
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminOrder'
+          description: ''
+  /api/v1/orders/{id}/delivery-fee/:
+    patch:
+      operationId: orders_delivery_fee_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this sale.
+        required: true
+      tags:
+      - Orders
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedUpdateDeliveryFeeRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedUpdateDeliveryFeeRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedUpdateDeliveryFeeRequest'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminOrder'
+          description: ''
+  /api/v1/orders/{id}/payments/:
+    post:
+      operationId: orders_payments_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this sale.
+        required: true
+      tags:
+      - Orders
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RecordPaymentRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/RecordPaymentRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/RecordPaymentRequestRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Payment'
+          description: ''
+  /api/v1/orders/{id}/refunds/:
+    post:
+      operationId: orders_refunds_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this sale.
+        required: true
+      tags:
+      - Orders
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RecordRefundRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/RecordRefundRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/RecordRefundRequestRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Refund'
+          description: ''
+  /api/v1/orders/{id}/transition/:
+    post:
+      operationId: orders_transition_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this sale.
+        required: true
+      tags:
+      - Orders
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrderTransitionRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/OrderTransitionRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/OrderTransitionRequestRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminOrder'
           description: ''
   /api/v1/products/:
     get:
@@ -1742,6 +2153,164 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PublicStorefrontConfig'
+          description: ''
+  /api/v1/storefront/delivery-zones/:
+    get:
+      operationId: storefront_delivery_zones_list
+      parameters:
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      tags:
+      - storefront
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/DeliveryZone'
+          description: ''
+  /api/v1/storefront/orders/:
+    post:
+      operationId: storefront_orders_create
+      tags:
+      - Storefront
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StorefrontCheckoutRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/StorefrontCheckoutRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/StorefrontCheckoutRequestRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      - {}
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StorefrontCheckoutResponse'
+          description: ''
+  /api/v1/storefront/orders/track/:
+    get:
+      operationId: storefront_orders_track_retrieve
+      parameters:
+      - in: query
+        name: order_number
+        schema:
+          type: string
+        required: true
+      - in: query
+        name: phone
+        schema:
+          type: string
+        required: true
+      tags:
+      - Storefront
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicOrderSummary'
+          description: ''
+  /api/v1/storefront/products/:
+    get:
+      operationId: storefront_products_list
+      parameters:
+      - in: query
+        name: brand
+        schema:
+          type: string
+      - in: query
+        name: business_unit
+        schema:
+          type: string
+      - in: query
+        name: category
+        schema:
+          type: string
+      - in: query
+        name: colour
+        schema:
+          type: string
+      - in: query
+        name: ordering
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      - in: query
+        name: size
+        schema:
+          type: string
+      tags:
+      - storefront
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedStorefrontProductList'
+          description: ''
+  /api/v1/storefront/products/{slug}/:
+    get:
+      operationId: storefront_products_retrieve
+      parameters:
+      - in: path
+        name: slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - storefront
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StorefrontProduct'
           description: ''
   /api/v1/storefront/units/:
     get:
@@ -2550,6 +3119,201 @@ paths:
           description: ''
 components:
   schemas:
+    AdminOrder:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        business_unit:
+          type: string
+          format: uuid
+          readOnly: true
+        business_unit_name:
+          type: string
+          readOnly: true
+        checkout_group_id:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        channel:
+          allOf:
+          - $ref: '#/components/schemas/ChannelEnum'
+          readOnly: true
+        order_number:
+          type: string
+          readOnly: true
+        invoice_number:
+          type: string
+          readOnly: true
+          nullable: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/OrderStatusEnum'
+          readOnly: true
+        payment_status:
+          allOf:
+          - $ref: '#/components/schemas/PaymentStatusEnum'
+          readOnly: true
+        customer:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        customer_name:
+          type: string
+          readOnly: true
+        customer_phone_e164:
+          type: string
+          readOnly: true
+        delivery_state:
+          type: string
+          readOnly: true
+        delivery_area:
+          type: string
+          readOnly: true
+        delivery_address:
+          type: string
+          readOnly: true
+        delivery_note:
+          type: string
+          readOnly: true
+        delivery_fee_kobo:
+          type: integer
+          readOnly: true
+          nullable: true
+          description: Null means 'delivery fee to be confirmed' by staff.
+        subtotal_kobo:
+          type: integer
+          readOnly: true
+        discount_kobo:
+          type: integer
+          readOnly: true
+        tax_rate_bps:
+          type: integer
+          readOnly: true
+        tax_kobo:
+          type: integer
+          readOnly: true
+        total_kobo:
+          type: integer
+          readOnly: true
+        reservation_expires_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        receipt_print_count:
+          type: integer
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminSaleLine'
+          readOnly: true
+        payments:
+          type: array
+          items:
+            $ref: '#/components/schemas/Payment'
+          readOnly: true
+        refunds:
+          type: array
+          items:
+            $ref: '#/components/schemas/Refund'
+          readOnly: true
+      required:
+      - business_unit
+      - business_unit_name
+      - channel
+      - checkout_group_id
+      - created_at
+      - customer
+      - customer_name
+      - customer_phone_e164
+      - delivery_address
+      - delivery_area
+      - delivery_fee_kobo
+      - delivery_note
+      - delivery_state
+      - discount_kobo
+      - id
+      - invoice_number
+      - lines
+      - order_number
+      - payment_status
+      - payments
+      - receipt_print_count
+      - refunds
+      - reservation_expires_at
+      - status
+      - subtotal_kobo
+      - tax_kobo
+      - tax_rate_bps
+      - total_kobo
+    AdminSaleLine:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        variant:
+          type: string
+          format: uuid
+          readOnly: true
+        product_name_snapshot:
+          type: string
+          readOnly: true
+        variant_label_snapshot:
+          type: string
+          readOnly: true
+        sku_snapshot:
+          type: string
+          readOnly: true
+        qty:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,11}(?:\.\d{0,3})?$
+          readOnly: true
+        pricing_tier:
+          allOf:
+          - $ref: '#/components/schemas/PricingTierEnum'
+          readOnly: true
+        unit_price_kobo:
+          type: integer
+          readOnly: true
+        discount_kobo:
+          type: integer
+          readOnly: true
+        tax_kobo:
+          type: integer
+          readOnly: true
+        line_total_kobo:
+          type: integer
+          readOnly: true
+        unit_cost_kobo:
+          type: integer
+          readOnly: true
+          description: Weighted average cost snapshot at time of sale.
+      required:
+      - discount_kobo
+      - id
+      - line_total_kobo
+      - pricing_tier
+      - product_name_snapshot
+      - qty
+      - sku_snapshot
+      - tax_kobo
+      - unit_cost_kobo
+      - unit_price_kobo
+      - variant
+      - variant_label_snapshot
     AssignUnitMembershipItemRequest:
       type: object
       properties:
@@ -2831,6 +3595,35 @@ components:
       required:
       - business_unit
       - name
+    ChannelEnum:
+      enum:
+      - website
+      - pos
+      type: string
+      description: |-
+        * `website` - Website
+        * `pos` - POS
+    CheckoutItemRequest:
+      type: object
+      properties:
+        variant_id:
+          type: string
+          format: uuid
+        qty:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,11}(?:\.\d{0,3})?$
+      required:
+      - qty
+      - variant_id
+    ConflictStatusEnum:
+      enum:
+      - open
+      - resolved
+      type: string
+      description: |-
+        * `open` - Open
+        * `resolved` - Resolved
     CsvImportCommitResponse:
       type: object
       properties:
@@ -2884,7 +3677,7 @@ components:
         row_number:
           type: integer
         status:
-          $ref: '#/components/schemas/CsvImportRowStatusEnum'
+          $ref: '#/components/schemas/CsvRowStatusEnum'
         row_errors:
           type: array
           items:
@@ -2897,7 +3690,7 @@ components:
       - row_errors
       - row_number
       - status
-    CsvImportRowStatusEnum:
+    CsvRowStatusEnum:
       enum:
       - valid
       - error
@@ -2970,6 +3763,59 @@ components:
       required:
       - full_name
       - phone_e164
+    DeliveryZone:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        state:
+          type: string
+          maxLength: 80
+        area_name:
+          type: string
+          maxLength: 120
+        fee_kobo:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: -9223372036854775808
+          format: int64
+        estimated_delivery:
+          type: string
+          maxLength: 80
+        is_active:
+          type: boolean
+      required:
+      - area_name
+      - fee_kobo
+      - id
+      - state
+    DeliveryZoneRequest:
+      type: object
+      properties:
+        state:
+          type: string
+          minLength: 1
+          maxLength: 80
+        area_name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        fee_kobo:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: -9223372036854775808
+          format: int64
+        estimated_delivery:
+          type: string
+          maxLength: 80
+        is_active:
+          type: boolean
+      required:
+      - area_name
+      - fee_kobo
+      - state
     HealthCheck:
       type: object
       properties:
@@ -3000,14 +3846,14 @@ components:
       type: object
       properties:
         status:
-          $ref: '#/components/schemas/LoginResponseStatusEnum'
+          $ref: '#/components/schemas/LoginStatusEnum'
         user:
           allOf:
           - $ref: '#/components/schemas/UserMe'
           nullable: true
       required:
       - status
-    LoginResponseStatusEnum:
+    LoginStatusEnum:
       enum:
       - authenticated
       - 2fa_required
@@ -3107,6 +3953,16 @@ components:
       - qty_delta
       - reason
       - variant
+    MethodEnum:
+      enum:
+      - cash
+      - bank_transfer
+      - card_terminal
+      type: string
+      description: |-
+        * `cash` - Cash
+        * `bank_transfer` - Bank transfer
+        * `card_terminal` - Card terminal
     OfflineStockConflict:
       type: object
       properties:
@@ -3153,7 +4009,7 @@ components:
           readOnly: true
         status:
           allOf:
-          - $ref: '#/components/schemas/OfflineStockConflictStatusEnum'
+          - $ref: '#/components/schemas/ConflictStatusEnum'
           readOnly: true
         resolution_note:
           type: string
@@ -3188,14 +4044,58 @@ components:
       - sold_qty
       - status
       - variant
-    OfflineStockConflictStatusEnum:
+    OrderStatusEnum:
       enum:
-      - open
-      - resolved
+      - new
+      - confirmed
+      - packed
+      - out_for_delivery
+      - delivered
+      - cancelled
       type: string
       description: |-
-        * `open` - Open
-        * `resolved` - Resolved
+        * `new` - New
+        * `confirmed` - Confirmed
+        * `packed` - Packed
+        * `out_for_delivery` - Out for delivery
+        * `delivered` - Delivered
+        * `cancelled` - Cancelled
+    OrderTransitionRequestRequest:
+      type: object
+      properties:
+        status:
+          $ref: '#/components/schemas/OrderStatusEnum'
+        return_to_stock:
+          type: boolean
+          default: false
+        reason:
+          type: string
+          default: ''
+      required:
+      - status
+    PaginatedAdminOrderList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminOrder'
     PaginatedAuditLogList:
       type: object
       required:
@@ -3311,6 +4211,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/CustomerProfile'
+    PaginatedDeliveryZoneList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/DeliveryZone'
     PaginatedLowStockAlertList:
       type: object
       required:
@@ -3472,6 +4395,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/StockMovementNoCost'
+    PaginatedStorefrontProductList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/StorefrontProduct'
     PaginatedSupplierList:
       type: object
       required:
@@ -3681,6 +4627,27 @@ components:
           maxLength: 160
         notes:
           type: string
+    PatchedDeliveryZoneRequest:
+      type: object
+      properties:
+        state:
+          type: string
+          minLength: 1
+          maxLength: 80
+        area_name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        fee_kobo:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: -9223372036854775808
+          format: int64
+        estimated_delivery:
+          type: string
+          maxLength: 80
+        is_active:
+          type: boolean
     PatchedProductRequest:
       type: object
       properties:
@@ -3882,6 +4849,74 @@ components:
             = 30 eggs).
         is_active:
           type: boolean
+    PatchedUpdateDeliveryFeeRequest:
+      type: object
+      properties:
+        delivery_fee_kobo:
+          type: integer
+          minimum: 0
+    Payment:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        sale:
+          type: string
+          format: uuid
+          readOnly: true
+        method:
+          allOf:
+          - $ref: '#/components/schemas/MethodEnum'
+          readOnly: true
+        amount_kobo:
+          type: integer
+          readOnly: true
+        provider:
+          type: string
+          readOnly: true
+        reference:
+          type: string
+          readOnly: true
+        recorded_by:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        recorded_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - amount_kobo
+      - id
+      - method
+      - provider
+      - recorded_at
+      - recorded_by
+      - reference
+      - sale
+    PaymentStatusEnum:
+      enum:
+      - unpaid
+      - paid
+      - partially_refunded
+      - refunded
+      type: string
+      description: |-
+        * `unpaid` - Unpaid
+        * `paid` - Paid
+        * `partially_refunded` - Partially refunded
+        * `refunded` - Refunded
+    PricingTierEnum:
+      enum:
+      - retail
+      - wholesale
+      type: string
+      description: |-
+        * `retail` - Retail
+        * `wholesale` - Wholesale
     Product:
       type: object
       properties:
@@ -4173,6 +5208,127 @@ components:
       - name
       - slug
       - sort_order
+    PublicOrderSummary:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        order_number:
+          type: string
+          readOnly: true
+        business_unit_name:
+          type: string
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/OrderStatusEnum'
+          readOnly: true
+        payment_status:
+          allOf:
+          - $ref: '#/components/schemas/PaymentStatusEnum'
+          readOnly: true
+        delivery_state:
+          type: string
+          readOnly: true
+        delivery_area:
+          type: string
+          readOnly: true
+        delivery_fee_kobo:
+          type: integer
+          readOnly: true
+          nullable: true
+          description: Null means 'delivery fee to be confirmed' by staff.
+        subtotal_kobo:
+          type: integer
+          readOnly: true
+        discount_kobo:
+          type: integer
+          readOnly: true
+        tax_kobo:
+          type: integer
+          readOnly: true
+        total_kobo:
+          type: integer
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/PublicSaleLine'
+          readOnly: true
+      required:
+      - business_unit_name
+      - created_at
+      - delivery_area
+      - delivery_fee_kobo
+      - delivery_state
+      - discount_kobo
+      - id
+      - lines
+      - order_number
+      - payment_status
+      - status
+      - subtotal_kobo
+      - tax_kobo
+      - total_kobo
+    PublicSaleLine:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        variant:
+          type: string
+          format: uuid
+          readOnly: true
+        product_name_snapshot:
+          type: string
+          readOnly: true
+        variant_label_snapshot:
+          type: string
+          readOnly: true
+        sku_snapshot:
+          type: string
+          readOnly: true
+        qty:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,11}(?:\.\d{0,3})?$
+          readOnly: true
+        pricing_tier:
+          allOf:
+          - $ref: '#/components/schemas/PricingTierEnum'
+          readOnly: true
+        unit_price_kobo:
+          type: integer
+          readOnly: true
+        discount_kobo:
+          type: integer
+          readOnly: true
+        tax_kobo:
+          type: integer
+          readOnly: true
+        line_total_kobo:
+          type: integer
+          readOnly: true
+      required:
+      - discount_kobo
+      - id
+      - line_total_kobo
+      - pricing_tier
+      - product_name_snapshot
+      - qty
+      - sku_snapshot
+      - tax_kobo
+      - unit_price_kobo
+      - variant
+      - variant_label_snapshot
     PublicStorefrontConfig:
       type: object
       properties:
@@ -4378,6 +5534,140 @@ components:
       - discrepancies
       - discrepancy_count
       - is_reconciled
+    RecordPaymentRequestRequest:
+      type: object
+      properties:
+        method:
+          $ref: '#/components/schemas/MethodEnum'
+        amount_kobo:
+          type: integer
+          minimum: 1
+        reference:
+          type: string
+          default: ''
+      required:
+      - amount_kobo
+      - method
+    RecordRefundLineRequestRequest:
+      type: object
+      properties:
+        sale_line_id:
+          type: string
+          format: uuid
+        qty_refunded:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,11}(?:\.\d{0,3})?$
+        refund_amount_kobo:
+          type: integer
+          minimum: 0
+        return_to_stock:
+          type: boolean
+      required:
+      - qty_refunded
+      - refund_amount_kobo
+      - return_to_stock
+      - sale_line_id
+    RecordRefundRequestRequest:
+      type: object
+      properties:
+        method:
+          $ref: '#/components/schemas/MethodEnum'
+        reason:
+          type: string
+          minLength: 3
+          maxLength: 500
+        is_void:
+          type: boolean
+          default: false
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/RecordRefundLineRequestRequest'
+      required:
+      - lines
+      - method
+      - reason
+    Refund:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        refund_number:
+          type: string
+          readOnly: true
+        is_void:
+          type: boolean
+          readOnly: true
+        method:
+          allOf:
+          - $ref: '#/components/schemas/MethodEnum'
+          readOnly: true
+        total_refund_kobo:
+          type: integer
+          readOnly: true
+        reason:
+          type: string
+          readOnly: true
+        recorded_by:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        recorded_at:
+          type: string
+          format: date-time
+          readOnly: true
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/RefundLine'
+          readOnly: true
+      required:
+      - id
+      - is_void
+      - lines
+      - method
+      - reason
+      - recorded_at
+      - recorded_by
+      - refund_number
+      - total_refund_kobo
+    RefundLine:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        sale_line:
+          type: string
+          format: uuid
+          readOnly: true
+        variant:
+          type: string
+          format: uuid
+          readOnly: true
+        qty_refunded:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,11}(?:\.\d{0,3})?$
+          readOnly: true
+        refund_amount_kobo:
+          type: integer
+          readOnly: true
+        return_to_stock:
+          type: boolean
+          readOnly: true
+      required:
+      - id
+      - qty_refunded
+      - refund_amount_kobo
+      - return_to_stock
+      - sale_line
+      - variant
     ResolveConflictRequest:
       type: object
       properties:
@@ -4710,6 +6000,173 @@ components:
         * `damage` - Damage
         * `internal_use` - Internal Use
         * `production` - Production
+    StorefrontCheckoutRequestRequest:
+      type: object
+      properties:
+        customer_name:
+          type: string
+          minLength: 2
+          maxLength: 160
+        customer_phone:
+          type: string
+          minLength: 7
+          maxLength: 32
+        delivery_address:
+          type: string
+          minLength: 5
+          maxLength: 500
+        delivery_state:
+          type: string
+          minLength: 2
+          maxLength: 80
+        delivery_area:
+          type: string
+          minLength: 2
+          maxLength: 160
+        delivery_note:
+          type: string
+          default: ''
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/CheckoutItemRequest'
+      required:
+      - customer_name
+      - customer_phone
+      - delivery_address
+      - delivery_area
+      - delivery_state
+      - items
+    StorefrontCheckoutResponse:
+      type: object
+      properties:
+        checkout_group_id:
+          type: string
+          format: uuid
+        whatsapp_url:
+          type: string
+        orders:
+          type: array
+          items:
+            $ref: '#/components/schemas/PublicOrderSummary'
+      required:
+      - checkout_group_id
+      - orders
+      - whatsapp_url
+    StorefrontProduct:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+        slug:
+          type: string
+          readOnly: true
+          pattern: ^[-a-zA-Z0-9_]+$
+        description:
+          type: string
+          readOnly: true
+        colour:
+          type: string
+          readOnly: true
+        image_url:
+          type: string
+          format: uri
+          readOnly: true
+        business_unit:
+          type: string
+          format: uuid
+          readOnly: true
+        business_unit_name:
+          type: string
+          readOnly: true
+        business_unit_slug:
+          type: string
+          readOnly: true
+        category:
+          type: string
+          format: uuid
+          readOnly: true
+        category_name:
+          type: string
+          readOnly: true
+        brand:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        brand_name:
+          type: string
+          readOnly: true
+        variants:
+          type: array
+          items:
+            $ref: '#/components/schemas/StorefrontVariant'
+          readOnly: true
+      required:
+      - brand
+      - brand_name
+      - business_unit
+      - business_unit_name
+      - business_unit_slug
+      - category
+      - category_name
+      - colour
+      - description
+      - id
+      - image_url
+      - name
+      - slug
+      - variants
+    StorefrontVariant:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        sku:
+          type: string
+          readOnly: true
+        size_label:
+          type: string
+          readOnly: true
+          description: Container or pack size, e.g. 1L, 4L, 20L, 1 Crate (30 eggs).
+        uom_code:
+          type: string
+          readOnly: true
+        image_url:
+          type: string
+          format: uri
+          readOnly: true
+        retail_price_kobo:
+          type: integer
+          readOnly: true
+        wholesale_price_kobo:
+          type: integer
+          readOnly: true
+        min_wholesale_qty:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,11}(?:\.\d{0,3})?$
+          readOnly: true
+        stock_state:
+          type: string
+          readOnly: true
+      required:
+      - id
+      - image_url
+      - min_wholesale_qty
+      - retail_price_kobo
+      - size_label
+      - sku
+      - stock_state
+      - uom_code
+      - wholesale_price_kobo
     Supplier:
       type: object
       properties:
