@@ -3,10 +3,12 @@ import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { AuthProvider, useAuth } from "./auth/AuthContext";
 import { AdminShell } from "./components/AdminShell";
 import { CatalogPage } from "./pages/CatalogPage";
+import { CropsPage } from "./pages/CropsPage";
 import { DashboardHome } from "./pages/DashboardHome";
 import { InventoryPage } from "./pages/InventoryPage";
 import { LoginPage } from "./pages/LoginPage";
 import { OrdersPage } from "./pages/OrdersPage";
+import { PoultryPage } from "./pages/PoultryPage";
 import { PurchasingPage } from "./pages/PurchasingPage";
 
 const PosApp = lazy(() => import("./pos/PosApp"));
@@ -100,6 +102,22 @@ export function App() {
             element={
               <AdminRoute>
                 <PurchasingPage />
+              </AdminRoute>
+            }
+          />
+          <Route
+            path="/poultry"
+            element={
+              <AdminRoute>
+                <PoultryPage />
+              </AdminRoute>
+            }
+          />
+          <Route
+            path="/crops"
+            element={
+              <AdminRoute>
+                <CropsPage />
               </AdminRoute>
             }
           />

@@ -18,6 +18,8 @@ export function AdminShell({ children }: { children: ReactNode }) {
   }, []);
 
   const canManage = user?.role === "owner" || user?.role === "manager";
+  const canFarm =
+    user?.role === "owner" || user?.role === "manager" || user?.role === "farm_staff";
 
   return (
     <div className={styles.shell}>
@@ -88,6 +90,22 @@ export function AdminShell({ children }: { children: ReactNode }) {
               className={({ isActive }) => `${styles.navLink} ${isActive ? styles.navActive : ""}`}
             >
               Purchasing
+            </NavLink>
+          </>
+        )}
+        {canFarm && (
+          <>
+            <NavLink
+              to="/poultry"
+              className={({ isActive }) => `${styles.navLink} ${isActive ? styles.navActive : ""}`}
+            >
+              Poultry
+            </NavLink>
+            <NavLink
+              to="/crops"
+              className={({ isActive }) => `${styles.navLink} ${isActive ? styles.navActive : ""}`}
+            >
+              Crop Farm
             </NavLink>
           </>
         )}
