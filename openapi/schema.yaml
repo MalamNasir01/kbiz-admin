@@ -1675,6 +1675,29 @@ paths:
               schema:
                 $ref: '#/components/schemas/AdminOrder'
           description: ''
+  /api/v1/orders/{id}/invoice.pdf/:
+    get:
+      operationId: orders_invoice.pdf_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this sale.
+        required: true
+      tags:
+      - Orders
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: string
+                format: binary
+          description: ''
   /api/v1/orders/{id}/payments/:
     post:
       operationId: orders_payments_create
@@ -1708,6 +1731,28 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Payment'
+          description: ''
+  /api/v1/orders/{id}/receipt/:
+    post:
+      operationId: orders_receipt_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this sale.
+        required: true
+      tags:
+      - Orders
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReceiptResponse'
           description: ''
   /api/v1/orders/{id}/refunds/:
     post:
@@ -1776,6 +1821,561 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/AdminOrder'
+          description: ''
+  /api/v1/pos/bootstrap/:
+    get:
+      operationId: pos_bootstrap_retrieve
+      description: |-
+        Returns everything the offline POS PWA needs after one online login.
+        Physically omits all buying_cost_kobo and profit fields so zero cost data
+        is ever stored in the browser's IndexedDB.
+      tags:
+      - POS
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PosBootstrapResponse'
+          description: ''
+  /api/v1/pos/devices/:
+    get:
+      operationId: pos_devices_list
+      parameters:
+      - in: query
+        name: business_unit
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: is_active
+        schema:
+          type: boolean
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      tags:
+      - pos
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedPosDeviceList'
+          description: ''
+    post:
+      operationId: pos_devices_create
+      tags:
+      - pos
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PosDeviceRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PosDeviceRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PosDeviceRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PosDevice'
+          description: ''
+  /api/v1/pos/devices/{id}/:
+    get:
+      operationId: pos_devices_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this pos device.
+        required: true
+      tags:
+      - pos
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PosDevice'
+          description: ''
+    put:
+      operationId: pos_devices_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this pos device.
+        required: true
+      tags:
+      - pos
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PosDeviceRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PosDeviceRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PosDeviceRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PosDevice'
+          description: ''
+    patch:
+      operationId: pos_devices_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this pos device.
+        required: true
+      tags:
+      - pos
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedPosDeviceRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedPosDeviceRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedPosDeviceRequest'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PosDevice'
+          description: ''
+    delete:
+      operationId: pos_devices_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this pos device.
+        required: true
+      tags:
+      - pos
+      security:
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/pos/held-sales/:
+    get:
+      operationId: pos_held_sales_list
+      parameters:
+      - in: query
+        name: business_unit
+        schema:
+          type: string
+          format: uuid
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      tags:
+      - pos
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedPosHeldSaleList'
+          description: ''
+    post:
+      operationId: pos_held_sales_create
+      tags:
+      - pos
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PosHeldSaleRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PosHeldSaleRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PosHeldSaleRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PosHeldSale'
+          description: ''
+  /api/v1/pos/held-sales/{id}/:
+    get:
+      operationId: pos_held_sales_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this pos held sale.
+        required: true
+      tags:
+      - pos
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PosHeldSale'
+          description: ''
+    put:
+      operationId: pos_held_sales_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this pos held sale.
+        required: true
+      tags:
+      - pos
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PosHeldSaleRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PosHeldSaleRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PosHeldSaleRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PosHeldSale'
+          description: ''
+    patch:
+      operationId: pos_held_sales_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this pos held sale.
+        required: true
+      tags:
+      - pos
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedPosHeldSaleRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedPosHeldSaleRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedPosHeldSaleRequest'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PosHeldSale'
+          description: ''
+    delete:
+      operationId: pos_held_sales_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this pos held sale.
+        required: true
+      tags:
+      - pos
+      security:
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/pos/sales/:
+    post:
+      operationId: pos_sales_create
+      tags:
+      - POS
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PosSaleRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PosSaleRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PosSaleRequestRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PosSaleResponse'
+          description: ''
+  /api/v1/pos/shifts/:
+    get:
+      operationId: pos_shifts_list
+      parameters:
+      - in: query
+        name: business_unit
+        schema:
+          type: string
+          format: uuid
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      - in: query
+        name: status
+        schema:
+          type: string
+          enum:
+          - closed
+          - open
+        description: |-
+          * `open` - Open
+          * `closed` - Closed
+      tags:
+      - pos
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedPosShiftList'
+          description: ''
+    post:
+      operationId: pos_shifts_create
+      tags:
+      - pos
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PosShiftRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PosShiftRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PosShiftRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PosShift'
+          description: ''
+  /api/v1/pos/shifts/{id}/:
+    get:
+      operationId: pos_shifts_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this pos shift.
+        required: true
+      tags:
+      - pos
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PosShift'
+          description: ''
+  /api/v1/pos/shifts/{id}/close/:
+    post:
+      operationId: pos_shifts_close_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this pos shift.
+        required: true
+      tags:
+      - POS
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CloseShiftRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CloseShiftRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CloseShiftRequestRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PosShift'
+          description: ''
+  /api/v1/pos/sync/:
+    post:
+      operationId: pos_sync_create
+      tags:
+      - POS
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PosSyncBatchRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PosSyncBatchRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PosSyncBatchRequestRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PosSyncBatchResponse'
           description: ''
   /api/v1/products/:
     get:
@@ -3616,6 +4216,17 @@ components:
       required:
       - qty
       - variant_id
+    CloseShiftRequestRequest:
+      type: object
+      properties:
+        counted_cash_kobo:
+          type: integer
+          minimum: 0
+        closing_note:
+          type: string
+          default: ''
+      required:
+      - counted_cash_kobo
     ConflictStatusEnum:
       enum:
       - open
@@ -3953,16 +4564,6 @@ components:
       - qty_delta
       - reason
       - variant
-    MethodEnum:
-      enum:
-      - cash
-      - bank_transfer
-      - card_terminal
-      type: string
-      description: |-
-        * `cash` - Cash
-        * `bank_transfer` - Bank transfer
-        * `card_terminal` - Card terminal
     OfflineStockConflict:
       type: object
       properties:
@@ -4280,6 +4881,75 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/OfflineStockConflict'
+    PaginatedPosDeviceList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/PosDevice'
+    PaginatedPosHeldSaleList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/PosHeldSale'
+    PaginatedPosShiftList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/PosShift'
     PaginatedProductList:
       type: object
       required:
@@ -4648,6 +5318,39 @@ components:
           maxLength: 80
         is_active:
           type: boolean
+    PatchedPosDeviceRequest:
+      type: object
+      properties:
+        business_unit:
+          type: string
+          format: uuid
+        device_code:
+          type: string
+          minLength: 1
+          description: Unique short prefix (e.g. POS01) so offline receipt numbers
+            never clash.
+          maxLength: 8
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        is_active:
+          type: boolean
+    PatchedPosHeldSaleRequest:
+      type: object
+      properties:
+        business_unit:
+          type: string
+          format: uuid
+        shift:
+          type: string
+          format: uuid
+          nullable: true
+        label:
+          type: string
+          minLength: 1
+          maxLength: 120
+        items_json: {}
     PatchedProductRequest:
       type: object
       properties:
@@ -4868,7 +5571,7 @@ components:
           readOnly: true
         method:
           allOf:
-          - $ref: '#/components/schemas/MethodEnum'
+          - $ref: '#/components/schemas/PaymentMethodEnum'
           readOnly: true
         amount_kobo:
           type: integer
@@ -4897,6 +5600,16 @@ components:
       - recorded_by
       - reference
       - sale
+    PaymentMethodEnum:
+      enum:
+      - cash
+      - bank_transfer
+      - card_terminal
+      type: string
+      description: |-
+        * `cash` - Cash
+        * `bank_transfer` - Bank transfer
+        * `card_terminal` - Card terminal
     PaymentStatusEnum:
       enum:
       - unpaid
@@ -4909,6 +5622,365 @@ components:
         * `paid` - Paid
         * `partially_refunded` - Partially refunded
         * `refunded` - Refunded
+    PosBootstrapResponse:
+      type: object
+      properties:
+        business_name:
+          type: string
+        contact_phone:
+          type: string
+        physical_address:
+          type: string
+        tax_enabled:
+          type: boolean
+        tax_rate_bps:
+          type: integer
+        tax_label:
+          type: string
+        units:
+          type: array
+          items:
+            $ref: '#/components/schemas/PosBootstrapUnit'
+        devices:
+          type: array
+          items:
+            $ref: '#/components/schemas/PosDevice'
+        catalog:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProductVariantNoCost'
+      required:
+      - business_name
+      - catalog
+      - contact_phone
+      - devices
+      - physical_address
+      - tax_enabled
+      - tax_label
+      - tax_rate_bps
+      - units
+    PosBootstrapUnit:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        receipt_prefix:
+          type: string
+        max_discount_bps:
+          type: integer
+      required:
+      - id
+      - max_discount_bps
+      - name
+      - receipt_prefix
+    PosDevice:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        business_unit:
+          type: string
+          format: uuid
+        device_code:
+          type: string
+          description: Unique short prefix (e.g. POS01) so offline receipt numbers
+            never clash.
+          maxLength: 8
+        name:
+          type: string
+          maxLength: 100
+        is_active:
+          type: boolean
+        last_sync_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+      required:
+      - business_unit
+      - device_code
+      - id
+      - last_sync_at
+      - name
+    PosDeviceRequest:
+      type: object
+      properties:
+        business_unit:
+          type: string
+          format: uuid
+        device_code:
+          type: string
+          minLength: 1
+          description: Unique short prefix (e.g. POS01) so offline receipt numbers
+            never clash.
+          maxLength: 8
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        is_active:
+          type: boolean
+      required:
+      - business_unit
+      - device_code
+      - name
+    PosHeldSale:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        business_unit:
+          type: string
+          format: uuid
+        shift:
+          type: string
+          format: uuid
+          nullable: true
+        label:
+          type: string
+          maxLength: 120
+        items_json: {}
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - business_unit
+      - created_at
+      - id
+    PosHeldSaleRequest:
+      type: object
+      properties:
+        business_unit:
+          type: string
+          format: uuid
+        shift:
+          type: string
+          format: uuid
+          nullable: true
+        label:
+          type: string
+          minLength: 1
+          maxLength: 120
+        items_json: {}
+      required:
+      - business_unit
+    PosSaleItemRequestRequest:
+      type: object
+      properties:
+        variant_id:
+          type: string
+          format: uuid
+        qty:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,11}(?:\.\d{0,3})?$
+        force_wholesale:
+          type: boolean
+          default: false
+      required:
+      - qty
+      - variant_id
+    PosSaleRequestRequest:
+      type: object
+      properties:
+        client_uuid:
+          type: string
+          format: uuid
+        business_unit:
+          type: string
+          format: uuid
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/PosSaleItemRequestRequest'
+        payment_method:
+          $ref: '#/components/schemas/PaymentMethodEnum'
+        discount_kobo:
+          type: integer
+          minimum: 0
+          default: 0
+        customer_id:
+          type: string
+          format: uuid
+          nullable: true
+        customer_name:
+          type: string
+          default: ''
+        shift_id:
+          type: string
+          format: uuid
+          nullable: true
+        device_code:
+          type: string
+          default: ''
+        offline_receipt_number:
+          type: string
+          default: ''
+        is_offline_sale:
+          type: boolean
+          default: false
+        offline_occurred_at:
+          type: string
+          format: date-time
+          nullable: true
+        payment_reference:
+          type: string
+          default: ''
+      required:
+      - business_unit
+      - client_uuid
+      - items
+      - payment_method
+    PosSaleResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        client_uuid:
+          type: string
+          format: uuid
+        order_number:
+          type: string
+        created:
+          type: boolean
+        conflict_count:
+          type: integer
+        subtotal_kobo:
+          type: integer
+        discount_kobo:
+          type: integer
+        tax_kobo:
+          type: integer
+        total_kobo:
+          type: integer
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/PublicSaleLine'
+      required:
+      - client_uuid
+      - conflict_count
+      - created
+      - discount_kobo
+      - id
+      - lines
+      - order_number
+      - subtotal_kobo
+      - tax_kobo
+      - total_kobo
+    PosShift:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        business_unit:
+          type: string
+          format: uuid
+        cashier:
+          type: string
+          format: uuid
+          readOnly: true
+        cashier_name:
+          type: string
+          readOnly: true
+        device:
+          type: string
+          format: uuid
+          nullable: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/ShiftStatusEnum'
+          readOnly: true
+        opening_cash_kobo:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: -9223372036854775808
+          format: int64
+        expected_cash_kobo:
+          type: integer
+          readOnly: true
+        counted_cash_kobo:
+          type: integer
+          readOnly: true
+          nullable: true
+        difference_kobo:
+          type: integer
+          readOnly: true
+          nullable: true
+        opened_at:
+          type: string
+          format: date-time
+          readOnly: true
+        closed_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        closing_note:
+          type: string
+          readOnly: true
+      required:
+      - business_unit
+      - cashier
+      - cashier_name
+      - closed_at
+      - closing_note
+      - counted_cash_kobo
+      - difference_kobo
+      - expected_cash_kobo
+      - id
+      - opened_at
+      - status
+    PosShiftRequest:
+      type: object
+      properties:
+        business_unit:
+          type: string
+          format: uuid
+        device:
+          type: string
+          format: uuid
+          nullable: true
+        opening_cash_kobo:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: -9223372036854775808
+          format: int64
+      required:
+      - business_unit
+    PosSyncBatchRequestRequest:
+      type: object
+      properties:
+        sales:
+          type: array
+          items:
+            $ref: '#/components/schemas/PosSaleRequestRequest'
+      required:
+      - sales
+    PosSyncBatchResponse:
+      type: object
+      properties:
+        synced_at:
+          type: string
+          format: date-time
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/PosSaleResponse'
+      required:
+      - results
+      - synced_at
     PricingTierEnum:
       enum:
       - retail
@@ -5515,6 +6587,86 @@ components:
         * `draft` - Draft
         * `received` - Received
         * `cancelled` - Cancelled
+    ReceiptLine:
+      type: object
+      properties:
+        name:
+          type: string
+        variant_label:
+          type: string
+        sku:
+          type: string
+        qty:
+          type: string
+        unit_price_kobo:
+          type: integer
+        line_total_kobo:
+          type: integer
+      required:
+      - line_total_kobo
+      - name
+      - qty
+      - sku
+      - unit_price_kobo
+      - variant_label
+    ReceiptResponse:
+      type: object
+      properties:
+        business_name:
+          type: string
+        business_unit_name:
+          type: string
+        contact_phone:
+          type: string
+        physical_address:
+          type: string
+        receipt_number:
+          type: string
+        is_copy:
+          type: boolean
+        print_count:
+          type: integer
+        printed_at:
+          type: string
+        customer_name:
+          type: string
+        payment_status:
+          type: string
+        subtotal_kobo:
+          type: integer
+        discount_kobo:
+          type: integer
+        tax_kobo:
+          type: integer
+        delivery_fee_kobo:
+          type: integer
+          nullable: true
+        total_kobo:
+          type: integer
+        footer_note:
+          type: string
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReceiptLine'
+      required:
+      - business_name
+      - business_unit_name
+      - contact_phone
+      - customer_name
+      - delivery_fee_kobo
+      - discount_kobo
+      - footer_note
+      - is_copy
+      - lines
+      - payment_status
+      - physical_address
+      - print_count
+      - printed_at
+      - receipt_number
+      - subtotal_kobo
+      - tax_kobo
+      - total_kobo
     ReconciliationResponse:
       type: object
       properties:
@@ -5538,7 +6690,7 @@ components:
       type: object
       properties:
         method:
-          $ref: '#/components/schemas/MethodEnum'
+          $ref: '#/components/schemas/PaymentMethodEnum'
         amount_kobo:
           type: integer
           minimum: 1
@@ -5572,7 +6724,7 @@ components:
       type: object
       properties:
         method:
-          $ref: '#/components/schemas/MethodEnum'
+          $ref: '#/components/schemas/PaymentMethodEnum'
         reason:
           type: string
           minLength: 3
@@ -5603,7 +6755,7 @@ components:
           readOnly: true
         method:
           allOf:
-          - $ref: '#/components/schemas/MethodEnum'
+          - $ref: '#/components/schemas/PaymentMethodEnum'
           readOnly: true
         total_refund_kobo:
           type: integer
@@ -5691,6 +6843,14 @@ components:
         * `cashier` - Cashier
         * `farm_staff` - Farm Staff
         * `customer` - Customer
+    ShiftStatusEnum:
+      enum:
+      - open
+      - closed
+      type: string
+      description: |-
+        * `open` - Open
+        * `closed` - Closed
     StaffUserCreate:
       type: object
       properties:
