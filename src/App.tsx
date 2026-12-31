@@ -1,8 +1,12 @@
 import { Suspense, lazy } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { AuthProvider, useAuth } from "./auth/AuthContext";
+import { AdminShell } from "./components/AdminShell";
+import { CatalogPage } from "./pages/CatalogPage";
 import { DashboardHome } from "./pages/DashboardHome";
+import { InventoryPage } from "./pages/InventoryPage";
 import { LoginPage } from "./pages/LoginPage";
+import { PurchasingPage } from "./pages/PurchasingPage";
 
 const PosApp = lazy(() => import("./pos/PosApp"));
 
@@ -15,6 +19,14 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
     return <Navigate to="/login" replace />;
   }
   return <>{children}</>;
+}
+
+function AdminRoute({ children }: { children: React.ReactNode }) {
+  return (
+    <ProtectedRoute>
+      <AdminShell>{children}</AdminShell>
+    </ProtectedRoute>
+  );
 }
 
 export function App() {
@@ -36,9 +48,33 @@ export function App() {
           <Route
             path="/"
             element={
-              <ProtectedRoute>
+              <AdminRoute>
                 <DashboardHome />
-              </ProtectedRoute>
+              </AdminRoute>
+            }
+          />
+          <Route
+            path="/catalog"
+            element={
+              <AdminRoute>
+                <CatalogPage />
+              </AdminRoute>
+            }
+          />
+          <Route
+            path="/inventory"
+            element={
+              <AdminRoute>
+                <InventoryPage />
+              </AdminRoute>
+            }
+          />
+          <Route
+            path="/purchasing"
+            element={
+              <AdminRoute>
+                <PurchasingPage />
+              </AdminRoute>
             }
           />
           <Route path="*" element={<Navigate to="/" replace />} />
