@@ -1,0 +1,9 @@
+{
+  "name": "Kwargana POS",
+  "short_name": "Kwargana POS",
+  "start_url": "/pos",
+  "scope": "/pos",
+  "display": "standalone",
+  "background_color": "#f8f5f0",
+  "theme_color": "#b44c27"
+}
