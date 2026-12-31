@@ -1547,6 +1547,39 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/v1/dashboard/:
+    get:
+      operationId: dashboard_retrieve
+      parameters:
+      - in: query
+        name: business_unit
+        schema:
+          type: string
+      - in: query
+        name: from
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: range
+        schema:
+          type: string
+      - in: query
+        name: to
+        schema:
+          type: string
+          format: date
+      tags:
+      - Reports
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DashboardResponse'
+          description: ''
   /api/v1/delivery-zones/:
     get:
       operationId: delivery_zones_list
@@ -1710,6 +1743,366 @@ paths:
         required: true
       tags:
       - delivery-zones
+      security:
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/expense-categories/:
+    get:
+      operationId: expense_categories_list
+      parameters:
+      - in: query
+        name: business_unit
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: is_active
+        schema:
+          type: boolean
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      tags:
+      - expense-categories
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedExpenseCategoryList'
+          description: ''
+    post:
+      operationId: expense_categories_create
+      tags:
+      - expense-categories
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExpenseCategoryRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ExpenseCategoryRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ExpenseCategoryRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExpenseCategory'
+          description: ''
+  /api/v1/expense-categories/{id}/:
+    get:
+      operationId: expense_categories_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this expense category.
+        required: true
+      tags:
+      - expense-categories
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExpenseCategory'
+          description: ''
+    put:
+      operationId: expense_categories_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this expense category.
+        required: true
+      tags:
+      - expense-categories
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExpenseCategoryRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ExpenseCategoryRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ExpenseCategoryRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExpenseCategory'
+          description: ''
+    patch:
+      operationId: expense_categories_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this expense category.
+        required: true
+      tags:
+      - expense-categories
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedExpenseCategoryRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedExpenseCategoryRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedExpenseCategoryRequest'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExpenseCategory'
+          description: ''
+    delete:
+      operationId: expense_categories_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this expense category.
+        required: true
+      tags:
+      - expense-categories
+      security:
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/expenses/:
+    get:
+      operationId: expenses_list
+      parameters:
+      - in: query
+        name: business_unit
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: category
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: expense_date
+        schema:
+          type: string
+          format: date
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      tags:
+      - expenses
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedExpenseList'
+          description: ''
+    post:
+      operationId: expenses_create
+      tags:
+      - expenses
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExpenseRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ExpenseRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ExpenseRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Expense'
+          description: ''
+  /api/v1/expenses/{id}/:
+    get:
+      operationId: expenses_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this expense.
+        required: true
+      tags:
+      - expenses
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Expense'
+          description: ''
+    put:
+      operationId: expenses_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this expense.
+        required: true
+      tags:
+      - expenses
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExpenseRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ExpenseRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ExpenseRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Expense'
+          description: ''
+    patch:
+      operationId: expenses_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this expense.
+        required: true
+      tags:
+      - expenses
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedExpenseRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedExpenseRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedExpenseRequest'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Expense'
+          description: ''
+    delete:
+      operationId: expenses_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this expense.
+        required: true
+      tags:
+      - expenses
       security:
       - cookieAuth: []
       responses:
@@ -3599,6 +3992,151 @@ paths:
               schema:
                 $ref: '#/components/schemas/Purchase'
           description: ''
+  /api/v1/reports/{report_type}/:
+    get:
+      operationId: reports_retrieve
+      parameters:
+      - in: query
+        name: business_unit
+        schema:
+          type: string
+      - in: query
+        name: export
+        schema:
+          type: string
+      - in: query
+        name: from
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: range
+        schema:
+          type: string
+      - in: path
+        name: report_type
+        schema:
+          type: string
+        required: true
+      - in: query
+        name: to
+        schema:
+          type: string
+          format: date
+      tags:
+      - Reports
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReportJsonResponse'
+          description: ''
+  /api/v1/reports/daily/:
+    get:
+      operationId: reports_daily_list
+      parameters:
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      tags:
+      - reports
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedDailyReportList'
+          description: ''
+  /api/v1/reports/daily/{id}/pdf/:
+    get:
+      operationId: reports_daily_pdf_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Reports
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: string
+                format: binary
+          description: ''
+  /api/v1/reports/daily/{id}/regenerate/:
+    post:
+      operationId: reports_daily_regenerate_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Reports
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DailyReport'
+          description: ''
+  /api/v1/reports/daily/{id}/resend/:
+    post:
+      operationId: reports_daily_resend_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Reports
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DailyReport'
+          description: ''
   /api/v1/settings/:
     get:
       operationId: settings_retrieve
@@ -4905,6 +5443,22 @@ components:
       - entity_type
       - id
       - ip_address
+    BestSeller:
+      type: object
+      properties:
+        sku:
+          type: string
+        product_name:
+          type: string
+        qty_sold:
+          type: string
+        revenue_kobo:
+          type: integer
+      required:
+      - product_name
+      - qty_sold
+      - revenue_kobo
+      - sku
     Brand:
       type: object
       properties:
@@ -5612,6 +6166,92 @@ components:
       - total_harvested_qty
       - total_loss_qty
       - yield_per_area
+    DailyReport:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        report_date:
+          type: string
+          format: date
+          readOnly: true
+        window_start:
+          type: string
+          format: date-time
+          readOnly: true
+        window_end:
+          type: string
+          format: date-time
+          readOnly: true
+        version:
+          type: integer
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/DailyReportStatusEnum'
+          readOnly: true
+        summary_json:
+          readOnly: true
+        recipients_json:
+          readOnly: true
+        sent_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        last_error:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - id
+      - last_error
+      - recipients_json
+      - report_date
+      - sent_at
+      - status
+      - summary_json
+      - updated_at
+      - version
+      - window_end
+      - window_start
+    DailyReportStatusEnum:
+      enum:
+      - pending
+      - generated
+      - sent
+      - failed
+      - updated_needs_regen
+      type: string
+      description: |-
+        * `pending` - Pending
+        * `generated` - Generated
+        * `sent` - Sent
+        * `failed` - Failed
+        * `updated_needs_regen` - Updated (needs regeneration)
+    DashboardResponse:
+      type: object
+      properties:
+        range:
+          type: string
+        current:
+          $ref: '#/components/schemas/PeriodMetrics'
+        previous:
+          $ref: '#/components/schemas/PeriodMetrics'
+      required:
+      - current
+      - previous
+      - range
     DeliveryZone:
       type: object
       properties:
@@ -5673,6 +6313,132 @@ components:
       description: |-
         * `sale` - Sale
         * `removal` - Removal
+    Expense:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        business_unit:
+          type: string
+          format: uuid
+        business_unit_name:
+          type: string
+          readOnly: true
+        category:
+          type: string
+          format: uuid
+        category_name:
+          type: string
+          readOnly: true
+        amount_kobo:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: -9223372036854775808
+          format: int64
+        expense_date:
+          type: string
+          format: date
+        note:
+          type: string
+        receipt_image:
+          type: string
+          format: uri
+          nullable: true
+        receipt_url:
+          oneOf:
+          - type: string
+            format: uri
+            maxLength: 500
+          - type: string
+            maxLength: 0
+        created_by:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - amount_kobo
+      - business_unit
+      - business_unit_name
+      - category
+      - category_name
+      - created_at
+      - created_by
+      - id
+    ExpenseCategory:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        business_unit:
+          type: string
+          format: uuid
+          nullable: true
+        name:
+          type: string
+          maxLength: 120
+        is_active:
+          type: boolean
+      required:
+      - id
+      - name
+    ExpenseCategoryRequest:
+      type: object
+      properties:
+        business_unit:
+          type: string
+          format: uuid
+          nullable: true
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        is_active:
+          type: boolean
+      required:
+      - name
+    ExpenseRequest:
+      type: object
+      properties:
+        business_unit:
+          type: string
+          format: uuid
+        category:
+          type: string
+          format: uuid
+        amount_kobo:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: -9223372036854775808
+          format: int64
+        expense_date:
+          type: string
+          format: date
+        note:
+          type: string
+        receipt_image:
+          type: string
+          format: binary
+          nullable: true
+        receipt_url:
+          oneOf:
+          - type: string
+            format: uri
+            maxLength: 500
+          - type: string
+            maxLength: 0
+      required:
+      - amount_kobo
+      - business_unit
+      - category
     Field:
       type: object
       properties:
@@ -6352,6 +7118,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/CustomerProfile'
+    PaginatedDailyReportList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/DailyReport'
     PaginatedDeliveryZoneList:
       type: object
       required:
@@ -6375,6 +7164,52 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/DeliveryZone'
+    PaginatedExpenseCategoryList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/ExpenseCategory'
+    PaginatedExpenseList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Expense'
     PaginatedFieldList:
       type: object
       required:
@@ -6950,6 +7785,49 @@ components:
           maxLength: 80
         is_active:
           type: boolean
+    PatchedExpenseCategoryRequest:
+      type: object
+      properties:
+        business_unit:
+          type: string
+          format: uuid
+          nullable: true
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        is_active:
+          type: boolean
+    PatchedExpenseRequest:
+      type: object
+      properties:
+        business_unit:
+          type: string
+          format: uuid
+        category:
+          type: string
+          format: uuid
+        amount_kobo:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: -9223372036854775808
+          format: int64
+        expense_date:
+          type: string
+          format: date
+        note:
+          type: string
+        receipt_image:
+          type: string
+          format: binary
+          nullable: true
+        receipt_url:
+          oneOf:
+          - type: string
+            format: uri
+            maxLength: 500
+          - type: string
+            maxLength: 0
     PatchedFieldRequest:
       type: object
       properties:
@@ -7338,6 +8216,73 @@ components:
         * `paid` - Paid
         * `partially_refunded` - Partially refunded
         * `refunded` - Refunded
+    PeriodMetrics:
+      type: object
+      properties:
+        window_start:
+          type: string
+        window_end:
+          type: string
+        revenue_kobo:
+          type: integer
+        refunds_kobo:
+          type: integer
+        tax_collected_kobo:
+          type: integer
+        cogs_kobo:
+          type: integer
+        gross_profit_kobo:
+          type: integer
+        expenses_kobo:
+          type: integer
+        inventory_losses_kobo:
+          type: integer
+        net_profit_kobo:
+          type: integer
+        orders_count:
+          type: integer
+        average_sale_kobo:
+          type: integer
+        low_stock_count:
+          type: integer
+        stock_value_kobo:
+          type: integer
+        unpaid_orders_count:
+          type: integer
+        unpaid_orders_total_kobo:
+          type: integer
+        payment_methods:
+          type: object
+          additionalProperties:
+            type: integer
+        best_sellers:
+          type: array
+          items:
+            $ref: '#/components/schemas/BestSeller'
+        by_business_unit:
+          type: array
+          items:
+            $ref: '#/components/schemas/UnitBreakdown'
+      required:
+      - average_sale_kobo
+      - best_sellers
+      - by_business_unit
+      - cogs_kobo
+      - expenses_kobo
+      - gross_profit_kobo
+      - inventory_losses_kobo
+      - low_stock_count
+      - net_profit_kobo
+      - orders_count
+      - payment_methods
+      - refunds_kobo
+      - revenue_kobo
+      - stock_value_kobo
+      - tax_collected_kobo
+      - unpaid_orders_count
+      - unpaid_orders_total_kobo
+      - window_end
+      - window_start
     PlantingCycle:
       type: object
       properties:
@@ -8625,6 +9570,27 @@ components:
       - return_to_stock
       - sale_line
       - variant
+    ReportJsonResponse:
+      type: object
+      properties:
+        report_type:
+          type: string
+        headers:
+          type: array
+          items:
+            type: string
+        rows:
+          type: array
+          items:
+            type: array
+            items: {}
+        summary:
+          $ref: '#/components/schemas/PeriodMetrics'
+      required:
+      - headers
+      - report_type
+      - rows
+      - summary
     ResolveConflictRequest:
       type: object
       properties:
@@ -9291,6 +10257,41 @@ components:
       - provisioning_uri
       - qr_code_data_uri
       - secret
+    UnitBreakdown:
+      type: object
+      properties:
+        business_unit_id:
+          type: string
+          format: uuid
+        business_unit_name:
+          type: string
+        orders_count:
+          type: integer
+        revenue_kobo:
+          type: integer
+        refunds_kobo:
+          type: integer
+        cogs_kobo:
+          type: integer
+        gross_profit_kobo:
+          type: integer
+        expenses_kobo:
+          type: integer
+        inventory_losses_kobo:
+          type: integer
+        net_profit_kobo:
+          type: integer
+      required:
+      - business_unit_id
+      - business_unit_name
+      - cogs_kobo
+      - expenses_kobo
+      - gross_profit_kobo
+      - inventory_losses_kobo
+      - net_profit_kobo
+      - orders_count
+      - refunds_kobo
+      - revenue_kobo
     UnitMembership:
       type: object
       properties:
