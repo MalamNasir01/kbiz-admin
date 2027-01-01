@@ -5,6 +5,7 @@ import { ProductPicture } from "../components/ProductPicture";
 import { formatNairaFromKobo, nairaToKobo } from "../lib/money";
 import {
   getPosDb,
+  rememberShift,
   incrementLocalPrintCount,
   listPendingSales,
   nextOfflineReceiptNumber,
@@ -43,7 +44,6 @@ export default function PosApp() {
   const [payMethod, setPayMethod] = useState<PayMethod>("cash");
   const [heldSales, setHeldSales] = useState<PosHeldLocalSale[]>([]);
   const [pendingSales, setPendingSales] = useState<PosPendingSale[]>([]);
-  const [activeShiftId, setActiveShiftId] = useState<string | null>(null);
   const [openingCashInput, setOpeningCashInput] = useState("0");
   const [countedCashInput, setCountedCashInput] = useState("");
   const [receiptSale, setReceiptSale] = useState<PosPendingSale | null>(null);
@@ -59,7 +59,11 @@ export default function PosApp() {
 
     if (cachedMeta) {
       setMeta(cachedMeta);
-      setSelectedUnitId((prev) => prev || cachedMeta.units[0]?.id || "");
+      setSelectedUnitId((prev) => {
+        if (prev) return prev;
+        const withShift = cachedMeta.units.find((u) => cachedMeta.open_shifts?.[u.id]);
+        return (withShift ?? cachedMeta.units[0])?.id ?? "";
+      });
     }
     setCatalog(cachedCatalog);
     setHeldSales(cachedHeld);
@@ -77,6 +81,12 @@ export default function PosApp() {
           (res.conflictCount > 0
             ? ` (${res.conflictCount} stock conflict(s) flagged for manager review).`
             : "."),
+      );
+    } else if (res.rejectedCount > 0) {
+      setStatusMsg("Saved on this device only.");
+    } else if (res.failed) {
+      setStatusMsg(
+        "Sales could not be sent. They are safe on this device and will be sent again. If this keeps happening, sign in again.",
       );
     }
     await loadFromIdb();
@@ -109,6 +119,8 @@ export default function PosApp() {
   }, [loadFromIdb, triggerSync]);
 
   const currentUnit = meta?.units.find((u) => u.id === selectedUnitId) ?? meta?.units[0];
+  // Kept on the device and refreshed from the server, so reloading the page does not lose it
+  const activeShiftId = meta?.open_shifts?.[selectedUnitId] ?? null;
   const filteredCatalog = catalog.filter((item) => {
     if (selectedUnitId && item.business_unit !== selectedUnitId) return false;
     if (!search.trim()) return true;
@@ -253,20 +265,34 @@ export default function PosApp() {
   async function handleOpenShift() {
     if (!online || !selectedUnitId) return;
     await ensureCsrfCookie();
-    const { data } = await apiClient.POST("/api/v1/pos/shifts/", {
+    const { data, response } = await apiClient.POST("/api/v1/pos/shifts/", {
       body: {
         business_unit: selectedUnitId,
         opening_cash_kobo: nairaToKobo(openingCashInput),
       },
     });
     if (data) {
-      setActiveShiftId(data.id);
+      await rememberShift(selectedUnitId, data.id);
       setStatusMsg("Shift opened.");
+    } else if (response.status === 400 && (await bootstrapPosOnline())) {
+      setStatusMsg("You already had a shift open here, so it has been brought back.");
+    } else {
+      setStatusMsg("The shift could not be opened. Please try again.");
     }
+    await loadFromIdb();
   }
 
   async function handleCloseShift() {
     if (!online || !activeShiftId) return;
+    // The server counts the cash, so it needs every sale from this shift first
+    await triggerSync();
+    const unsent = (await listPendingSales()).filter(
+      (s) => !s.synced && s.shift_id === activeShiftId,
+    );
+    if (unsent.some((s) => !s.sync_error)) {
+      setStatusMsg("Some sales from this shift have not been sent yet. Try again in a moment.");
+      return;
+    }
     await ensureCsrfCookie();
     const { data } = await apiClient.POST("/api/v1/pos/shifts/{id}/close/", {
       params: { path: { id: activeShiftId } },
@@ -276,11 +302,15 @@ export default function PosApp() {
       },
     });
     if (data) {
-      setActiveShiftId(null);
+      await rememberShift(selectedUnitId, null);
+      await loadFromIdb();
       setCountedCashInput("");
       setStatusMsg(
-        `Shift closed. Expected: ${formatNairaFromKobo(data.expected_cash_kobo)}, Difference: ${formatNairaFromKobo(data.difference_kobo ?? 0)}.`,
+        `Shift closed. Expected: ${formatNairaFromKobo(data.expected_cash_kobo)}, Difference: ${formatNairaFromKobo(data.difference_kobo ?? 0)}.` +
+          (unsent.length > 0 ? ` ${unsent.length} sale(s) not accepted are not in this count.` : ""),
       );
+    } else {
+      setStatusMsg("The shift could not be closed. Please try again.");
     }
   }
 
@@ -291,6 +321,7 @@ export default function PosApp() {
   }
 
   const waitingCount = pendingSales.filter((s) => !s.synced).length;
+  const rejectedSales = pendingSales.filter((s) => !s.synced && s.sync_error);
 
   return (
     <div className={styles.posLayout}>
@@ -337,6 +368,25 @@ export default function PosApp() {
       {statusMsg && (
         <div role="status" className={styles.noPrint} style={{ padding: "0.5rem 1rem", background: "var(--color-secondary-soft)" }}>
           {statusMsg}
+        </div>
+      )}
+
+      {rejectedSales.length > 0 && (
+        <div role="alert" className={`${styles.noPrint} ${styles.rejected}`}>
+          <strong>
+            {rejectedSales.length === 1
+              ? "1 sale was not accepted."
+              : `${rejectedSales.length} sales were not accepted.`}{" "}
+            Please show a manager.
+          </strong>
+          <ul>
+            {rejectedSales.map((s) => (
+              <li key={s.client_uuid}>
+                {s.order_number} · {formatNairaFromKobo(s.total_kobo)} · {s.sync_error}
+              </li>
+            ))}
+          </ul>
+          Nothing is lost. Once the problem is fixed, press Sync Now.
         </div>
       )}
 

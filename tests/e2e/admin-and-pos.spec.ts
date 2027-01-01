@@ -89,4 +89,64 @@ test.describe("Admin & Offline POS End-to-End against Live Backend", () => {
     await page.evaluate(() => window.dispatchEvent(new Event("online")));
     await expect(page.getByText("Pending sync: 0")).toBeVisible({ timeout: 15000 });
   });
+
+  test("shift survives a refresh, and a sale the server refuses does not block the next one", async ({
+    page,
+  }) => {
+    await page.goto("/login");
+    await page.getByLabel("Email address").fill(CASHIER_EMAIL);
+    await page.getByLabel("Password").fill(CASHIER_PASSWORD);
+    await page.getByRole("button", { name: "Sign In" }).click();
+    await expect(page).toHaveURL(/\/$/);
+    await page.goto("/pos");
+    await page.getByRole("button", { name: /Royal Silk Emulsion/i }).waitFor();
+
+    await page.getByRole("button", { name: "Open Shift" }).click();
+    await expect(page.getByText("Shift Open", { exact: true })).toBeVisible();
+    await page.reload();
+    await expect(page.getByText("Shift Open", { exact: true })).toBeVisible();
+
+    // Queue a sale the server will refuse, ahead of a good one
+    await page.evaluate(async () => {
+      const db = await new Promise<IDBDatabase>((resolve) => {
+        const req = indexedDB.open("kbiz_pos_v1");
+        req.onsuccess = () => resolve(req.result);
+      });
+      const unit = await new Promise<string>((resolve) => {
+        const req = db.transaction("meta").objectStore("meta").get("bootstrap");
+        req.onsuccess = () => resolve(req.result.units[0].id);
+      });
+      const tx = db.transaction("pending_sales", "readwrite");
+      tx.objectStore("pending_sales").put({
+        client_uuid: crypto.randomUUID(),
+        business_unit: unit,
+        order_number: "BAD-000001",
+        device_code: "BAD",
+        shift_id: null,
+        payment_method: "cash",
+        discount_kobo: 0,
+        subtotal_kobo: 100,
+        tax_kobo: 0,
+        total_kobo: 100,
+        customer_name: "",
+        items: [{ variant_id: crypto.randomUUID(), qty: 1, force_wholesale: false }],
+        offline_occurred_at: new Date().toISOString(),
+        synced: false,
+        conflict_count: 0,
+        print_count: 0,
+      });
+      await new Promise((resolve) => (tx.oncomplete = resolve));
+    });
+
+    await page.getByRole("button", { name: /Royal Silk Emulsion/i }).click();
+    await page.getByRole("button", { name: /Complete Sale/i }).click();
+    await expect(page.getByText("Pending sync: 1")).toBeVisible();
+    await expect(page.getByRole("alert")).toContainText("BAD-000001");
+
+    // The good sale reached the server, so it is in this shift's cash count
+    await page.getByLabel(/Counted Cash/).fill("25000");
+    await page.getByRole("button", { name: "Close Shift" }).click();
+    await expect(page.getByRole("status")).toContainText("Difference: ₦0.00");
+    await expect(page.getByRole("button", { name: "Open Shift" })).toBeVisible();
+  });
 });
