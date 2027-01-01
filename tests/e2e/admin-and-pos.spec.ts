@@ -149,4 +149,45 @@ test.describe("Admin & Offline POS End-to-End against Live Backend", () => {
     await expect(page.getByRole("status")).toContainText("Difference: ₦0.00");
     await expect(page.getByRole("button", { name: "Open Shift" })).toBeVisible();
   });
+
+  test("owner adds a product photo, sees it on the POS, and removes it again", async ({ page }) => {
+    await page.goto("/login");
+    await page.getByLabel("Email address").fill(OWNER_EMAIL);
+    await page.getByLabel("Password").fill(OWNER_PASSWORD);
+    await page.getByRole("button", { name: "Sign In" }).click();
+    await expect(page).toHaveURL(/\/$/);
+    await page.goto("/catalog");
+    await page.getByLabel("Find a product").fill("Royal Silk");
+    await page.getByRole("button", { name: "Search" }).click();
+
+    // A 2000 x 1000 picture, drawn here so no photo has to live in the repository
+    const base64 = await page.evaluate(() => {
+      const canvas = document.createElement("canvas");
+      canvas.width = 2000;
+      canvas.height = 1000;
+      const ctx = canvas.getContext("2d")!;
+      ctx.fillStyle = "#2a7f9e";
+      ctx.fillRect(0, 0, 2000, 1000);
+      return canvas.toDataURL("image/png").split(",")[1];
+    });
+    await page.getByLabel(/^(Add|Change) photo of Royal Silk Emulsion/).first().setInputFiles({
+      name: "paint.png",
+      mimeType: "image/png",
+      buffer: Buffer.from(base64, "base64"),
+    });
+    await expect(page.getByRole("status")).toContainText("Photo saved for Royal Silk Emulsion");
+
+    // The same photo shows on the POS tile
+    await page.goto("/pos");
+    await page.getByLabel("POS Business Unit").selectOption({ label: "Paint Shop" });
+    const picture = page.getByRole("button", { name: /Royal Silk Emulsion/i }).locator("img");
+    await expect(picture).toHaveAttribute("src", /\/products\/[0-9a-f]{32}\.webp$/);
+    await expect.poll(() => picture.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(1200);
+
+    await page.goto("/catalog");
+    page.on("dialog", (dialog) => void dialog.accept());
+    await page.getByLabel("Remove photo of Royal Silk Emulsion").first().click();
+    await expect(page.getByRole("status")).toContainText("Photo removed");
+    await expect(page.getByLabel("Add photo of Royal Silk Emulsion").first()).toBeAttached();
+  });
 });

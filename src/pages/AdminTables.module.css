@@ -132,3 +132,9 @@
 .muted {
   color: var(--color-ink-muted);
 }
+
+a.secondaryBtn {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
