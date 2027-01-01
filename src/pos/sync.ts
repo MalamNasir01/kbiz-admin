@@ -1,9 +1,10 @@
 import { apiClient, ensureCsrfCookie } from "../api/client";
 import {
-  getPosDb,
   listPendingSales,
+  markSaleRejected,
   markSaleSynced,
   saveBootstrapToIdb,
+  updateMeta,
   type PosCatalogItem,
 } from "./db";
 
@@ -33,22 +34,44 @@ export async function bootstrapPosOnline(): Promise<boolean> {
       tax_rate_bps: data.tax_rate_bps,
       tax_label: data.tax_label,
       units: data.units,
-      device_code: data.devices[0]?.device_code ?? "POS01",
+      // A backend from before this field sends nothing: keep what the device remembers
+      open_shifts: (data.open_shifts as typeof data.open_shifts | undefined)
+        ? Object.fromEntries(data.open_shifts.map((s) => [s.business_unit, s.id]))
+        : undefined,
     },
     catalog,
   );
   return true;
 }
 
-export async function syncPendingPosSales(): Promise<{
+export interface SyncResult {
   syncedCount: number;
   conflictCount: number;
-  syncedAt: string | null;
-}> {
+  rejectedCount: number;
+  /** The sales could not be sent at all, for example a dropped connection or an ended login. */
+  failed: boolean;
+}
+
+const NOTHING_SENT: SyncResult = {
+  syncedCount: 0,
+  conflictCount: 0,
+  rejectedCount: 0,
+  failed: false,
+};
+
+export async function syncPendingPosSales(): Promise<SyncResult> {
+  try {
+    return await sendPendingSales();
+  } catch {
+    return { ...NOTHING_SENT, failed: true };
+  }
+}
+
+async function sendPendingSales(): Promise<SyncResult> {
   const all = await listPendingSales();
   const unsynced = all.filter((s) => !s.synced);
   if (unsynced.length === 0) {
-    return { syncedCount: 0, conflictCount: 0, syncedAt: null };
+    return NOTHING_SENT;
   }
 
   await ensureCsrfCookie();
@@ -76,7 +99,7 @@ export async function syncPendingPosSales(): Promise<{
   });
 
   if (error || !data) {
-    return { syncedCount: 0, conflictCount: 0, syncedAt: null };
+    return { ...NOTHING_SENT, failed: true };
   }
 
   let conflicts = 0;
@@ -85,10 +108,16 @@ export async function syncPendingPosSales(): Promise<{
     await markSaleSynced(res.client_uuid, res.order_number, res.conflict_count);
   }
 
-  const db = await getPosDb();
-  const meta = await db.get("meta", "bootstrap");
-  if (meta) {
-    await db.put("meta", { ...meta, last_sync_at: data.synced_at });
+  const rejected = (data.rejected as typeof data.rejected | undefined) ?? [];
+  for (const sale of rejected) {
+    await markSaleRejected(sale.client_uuid, sale.detail);
   }
-  return { syncedCount: data.results.length, conflictCount: conflicts, syncedAt: data.synced_at };
+
+  await updateMeta(() => ({ last_sync_at: data.synced_at }));
+  return {
+    syncedCount: data.results.length,
+    conflictCount: conflicts,
+    rejectedCount: rejected.length,
+    failed: false,
+  };
 }
