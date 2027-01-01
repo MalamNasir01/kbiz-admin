@@ -1,58 +1,179 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 const OWNER_EMAIL = process.env.E2E_OWNER_EMAIL || "owner-e2e@kwargana.test";
 const OWNER_PASSWORD = process.env.E2E_OWNER_PASSWORD || "OwnerE2EPass123!";
 const CASHIER_EMAIL = process.env.E2E_CASHIER_EMAIL || "cashier-e2e@kwargana.test";
 const CASHIER_PASSWORD = process.env.E2E_CASHIER_PASSWORD || "CashierE2EPass123!";
 
-test.describe("Admin & Offline POS End-to-End against Live Backend", () => {
-  test("owner logs in, views dashboard, inspects Kanban orders, and adds a business unit without code changes", async ({
-    page,
-  }) => {
-    await page.goto("/login");
-    await page.getByLabel("Email address").fill(OWNER_EMAIL);
-    await page.getByLabel("Password").fill(OWNER_PASSWORD);
-    await page.getByRole("button", { name: "Sign In" }).click();
+async function signIn(page: Page, email: string, password: string) {
+  await page.goto("/login");
+  await page.getByLabel("Email address").fill(email);
+  await page.getByLabel("Password").fill(password);
+  await page.getByRole("button", { name: "Sign In" }).click();
+  await expect(page).toHaveURL(/\/$/);
+}
 
-    // Dashboard loads with KPI cards
+/** Take the payment for whatever is in the sale, and check the receipt appears. */
+async function completeSale(page: Page) {
+  await page.getByRole("button", { name: "Take payment" }).click();
+  await page.getByRole("button", { name: "Complete sale" }).click();
+  await expect(page.getByRole("dialog", { name: "Sale complete" })).toBeVisible();
+}
+
+const emulsion = (page: Page) => page.getByRole("button", { name: /Royal Silk Emulsion/i }).first();
+
+/** A picture drawn here, so no photo has to live in the repository. */
+async function picture(page: Page) {
+  const base64 = await page.evaluate(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 2000;
+    canvas.height = 1000;
+    const ctx = canvas.getContext("2d")!;
+    ctx.fillStyle = "#2a7f9e";
+    ctx.fillRect(0, 0, 2000, 1000);
+    return canvas.toDataURL("image/png").split(",")[1];
+  });
+  return { name: "paint.png", mimeType: "image/png", buffer: Buffer.from(base64, "base64") };
+}
+
+test.describe("Admin and POS against a live backend", () => {
+  test("the admin opens on paint, and farm goods stay in their own business", async ({ page }) => {
+    await signIn(page, OWNER_EMAIL, OWNER_PASSWORD);
+    const menu = page.getByRole("navigation", { name: "Admin sections" });
+    await expect(menu.getByRole("link", { name: "Paints" })).toBeVisible();
+    for (const gone of [/flocks|poultry/i, /crops/i, /purchas/i, /kanban/i, /2FA/i, /settings/i]) {
+      await expect(menu.getByRole("link", { name: gone })).toHaveCount(0);
+    }
+
+    await menu.getByRole("link", { name: "Stock" }).click();
+    await expect(page.getByRole("cell", { name: /Royal Silk Emulsion/ }).first()).toBeVisible();
+    await expect(page.getByRole("main")).not.toContainText(/egg/i);
+
+    await page.getByLabel("Business").selectOption({ label: "Poultry" });
+    await expect(page.getByRole("cell", { name: /Farm Fresh Eggs/ }).first()).toBeVisible();
+    await expect(page.getByRole("main")).not.toContainText("Royal Silk");
+    await menu.getByRole("link", { name: "Flocks" }).click();
+    await expect(page).toHaveURL(/\/poultry/);
+
+    // Going back to paint leaves the farm pages
+    await page.getByLabel("Business").selectOption({ label: "Paint Shop" });
     await expect(page).toHaveURL(/\/$/);
-    await expect(page.getByRole("link", { name: "Kwargana Admin" })).toBeVisible();
-
-    // Kanban order board loads
-    await page.getByRole("link", { name: /Orders \(Kanban\)/i }).click();
-    await expect(page).toHaveURL(/\/orders/);
-    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-
-    // Settings & Business Units: create a new unit without code changes
-    await page.getByRole("link", { name: /Settings & 2FA/i }).click();
-    await expect(page).toHaveURL(/\/settings/);
-    const uniqueSuffix = Date.now().toString().slice(-3);
-    const unitName = `Fish Farm ${uniqueSuffix}`;
-    await page.getByLabel("Unit Name").fill(unitName);
-    await page.getByLabel(/Receipt Prefix/i).fill(`F${uniqueSuffix}`);
-    await page.getByRole("button", { name: "Add Business Unit" }).click();
-    await expect(page.locator("body")).toContainText(unitName);
-
-    // Sign out
     await page.getByRole("button", { name: "Sign Out" }).click();
     await expect(page).toHaveURL(/\/login/);
+  });
+
+  test("owner adds a paint with a sub-category, sizes, stock and picture; selling it takes it off stock", async ({
+    page,
+  }) => {
+    const tag = Date.now().toString().slice(-6);
+    const paint = `Test Gloss ${tag}`;
+    await signIn(page, OWNER_EMAIL, OWNER_PASSWORD);
+    await page.getByRole("link", { name: "Paints" }).click();
+
+    // A category, and one inside it
+    await page.getByRole("button", { name: "Categories" }).click();
+    await page.getByLabel("New category").fill(`Interior ${tag}`);
+    await page.getByRole("button", { name: "Add category" }).click();
+    await expect(page.getByRole("cell", { name: `Interior ${tag}`, exact: true })).toBeVisible();
+    await page.getByLabel("New category").fill(`Gloss ${tag}`);
+    await page.getByLabel("Put it inside").selectOption({ label: `Interior ${tag}` });
+    await page.getByRole("button", { name: "Add category" }).click();
+    await expect(page.getByRole("cell", { name: `Gloss ${tag}`, exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "Close" }).click();
+
+    await page.getByRole("button", { name: "+ Add paint" }).click();
+    const form = page.getByRole("dialog", { name: "Add paint" });
+    await form.getByLabel("Name").fill(paint);
+    await form.getByLabel("Category").selectOption({ label: `Interior ${tag} › Gloss ${tag}` });
+    await form.getByLabel(/^Picture/).setInputFiles(await picture(page));
+    await form.getByLabel("Size", { exact: true }).fill("4L");
+    await form.getByLabel("How many you have").fill("10");
+    await form.getByLabel(/^Selling price/).fill("8,500");
+    await form.getByRole("button", { name: "+ Another size" }).click();
+    await form.getByLabel("Size", { exact: true }).nth(1).fill("20L");
+    await form.getByLabel("How many you have").nth(1).fill("3");
+    await form.getByLabel(/^Selling price/).nth(1).fill("36000");
+    await form.getByRole("button", { name: "Save paint" }).click();
+    await expect(page.getByRole("status")).toContainText(`${paint} is saved and now on the POS`);
+
+    const card = page.getByRole("listitem").filter({ has: page.getByRole("heading", { name: paint }) });
+    await expect(card).toContainText(`Interior ${tag} › Gloss ${tag}`);
+    await expect(card).toContainText("10 left");
+    await expect(card.locator("img")).toHaveAttribute("src", /\/products\/[0-9a-f]{32}\.webp$/);
+
+    // Sell two 4L and one 20L: each tap adds one, and the total keeps up
+    await page.goto("/pos");
+    const shelf = page.getByRole("region", { name: "Things to sell" });
+    const tile = (size: string) => shelf.getByRole("button", { name: new RegExp(`${paint}.*${size}`) });
+    await tile("4L").click();
+    await expect(page.getByTestId("sale-total")).toHaveText("₦8,500.00");
+    await tile("4L").click();
+    await tile("20L").click();
+    await expect(page.getByTestId("sale-total")).toHaveText("₦53,000.00");
+    await expect(tile("4L").locator("img")).toHaveAttribute("src", /\.webp$/);
+
+    await page.getByRole("button", { name: "Take payment" }).click();
+    await page.getByLabel(/Cash received/).fill("50000");
+    await expect(page.getByRole("button", { name: "Complete sale" })).toBeDisabled();
+    await page.getByLabel(/Cash received/).fill("60000");
+    await expect(page.getByText("Change to give")).toBeVisible();
+    await page.getByRole("button", { name: "Complete sale" }).click();
+    const receipt = page.getByRole("dialog", { name: "Sale complete" });
+    await expect(receipt).toContainText("₦53,000.00");
+    await expect(receipt).toContainText("₦7,000.00");
+    await receipt.getByRole("button", { name: "New sale" }).click();
+    await expect(tile("4L")).toContainText("8 left");
+
+    // The admin agrees, then more stock arrives
+    await page.goto("/stock");
+    const row = page.getByRole("row", { name: new RegExp(`${paint} 4L.*8 left`) });
+    await row.getByRole("button", { name: /Add stock/ }).click();
+    await page.getByLabel("How many came in").fill("5");
+    await page.getByRole("button", { name: "Add stock", exact: true }).click();
+    await expect(page.getByRole("row", { name: new RegExp(`${paint} 4L.*13 left`) })).toBeVisible();
+
+    // Change a price, then stop selling it
+    await page.goto("/products");
+    await page.getByRole("button", { name: `Edit ${paint}` }).click();
+    await page.getByLabel(/^Selling price/).first().fill("9000");
+    await page.getByRole("button", { name: "Save changes" }).click();
+    await expect(page.getByRole("status")).toContainText("is saved");
+    await expect(card).toContainText("₦9,000.00");
+    await page.getByRole("button", { name: `Edit ${paint}` }).click();
+    await page.getByRole("button", { name: "Stop selling it" }).click();
+    await expect(page.getByRole("heading", { name: paint })).toHaveCount(0);
+  });
+
+  test("reports print from the browser, with no server PDF needed", async ({ page }) => {
+    await signIn(page, OWNER_EMAIL, OWNER_PASSWORD);
+    await page.getByRole("link", { name: "Reports" }).click();
+    await expect(page.getByRole("cell", { name: "Profit" })).toBeVisible();
+    await page.evaluate(() => {
+      (window as unknown as { printed: number }).printed = 0;
+      window.print = () => {
+        (window as unknown as { printed: number }).printed += 1;
+      };
+    });
+    await page.getByRole("button", { name: "Print or save as PDF" }).click();
+    await expect
+      .poll(() => page.evaluate(() => (window as unknown as { printed: number }).printed))
+      .toBe(1);
+    await page.emulateMedia({ media: "print" });
+    await expect(page.locator(".print-sheet")).toBeVisible();
+    await expect(page.getByRole("navigation")).toBeHidden();
   });
 
   test("cashier logs into POS, stores zero cost data on device, sells offline, and syncs once on reconnect", async ({
     page,
     context,
   }) => {
-    await page.goto("/login");
-    await page.getByLabel("Email address").fill(CASHIER_EMAIL);
-    await page.getByLabel("Password").fill(CASHIER_PASSWORD);
-    await page.getByRole("button", { name: "Sign In" }).click();
-    await expect(page).toHaveURL(/\/$/);
+    await signIn(page, CASHIER_EMAIL, CASHIER_PASSWORD);
 
     // Open POS PWA
     await page.getByRole("link", { name: "Open POS" }).click();
     await expect(page).toHaveURL(/\/pos/);
-    await expect(page.getByText("Online")).toBeVisible();
-    await expect(page.getByRole("button", { name: /Royal Silk Emulsion/i })).toBeVisible();
+    await expect(page.getByText("Online", { exact: true })).toBeVisible();
+    await expect(emulsion(page)).toBeVisible();
 
     // Verify IndexedDB contains ZERO buying_cost_kobo or profit fields
     const hasCostInIdb = await page.evaluate(async () => {
@@ -75,36 +196,34 @@ test.describe("Admin & Offline POS End-to-End against Live Backend", () => {
     // Go OFFLINE and complete a sale
     await context.setOffline(true);
     await page.evaluate(() => window.dispatchEvent(new Event("offline")));
-    await expect(page.getByText("Offline Mode")).toBeVisible();
+    await expect(page.getByText("Offline", { exact: true })).toBeVisible();
 
-    await page.getByRole("button", { name: /Royal Silk Emulsion/i }).click();
-    await page.getByRole("button", { name: /Complete Sale/i }).click();
+    await emulsion(page).click();
+    await completeSale(page);
 
-    // Offline receipt renders and pending sync count is 1
-    await expect(page.getByText("Pending sync: 1")).toBeVisible();
-    await expect(page.getByRole("button", { name: /Print Receipt/i })).toBeVisible();
+    // The receipt shows, and one sale is waiting
+    await expect(page.getByRole("button", { name: "Print receipt" })).toBeVisible();
+    await page.getByRole("button", { name: "New sale" }).click();
+    await expect(page.getByRole("button", { name: "1 to send" })).toBeVisible();
 
     // Reconnect and sync automatically (exactly once)
     await context.setOffline(false);
     await page.evaluate(() => window.dispatchEvent(new Event("online")));
-    await expect(page.getByText("Pending sync: 0")).toBeVisible({ timeout: 15000 });
+    await expect(page.getByRole("button", { name: /to send/ })).toHaveCount(0, { timeout: 15000 });
   });
 
   test("shift survives a refresh, and a sale the server refuses does not block the next one", async ({
     page,
   }) => {
-    await page.goto("/login");
-    await page.getByLabel("Email address").fill(CASHIER_EMAIL);
-    await page.getByLabel("Password").fill(CASHIER_PASSWORD);
-    await page.getByRole("button", { name: "Sign In" }).click();
-    await expect(page).toHaveURL(/\/$/);
+    await signIn(page, CASHIER_EMAIL, CASHIER_PASSWORD);
     await page.goto("/pos");
-    await page.getByRole("button", { name: /Royal Silk Emulsion/i }).waitFor();
+    await emulsion(page).waitFor();
 
-    await page.getByRole("button", { name: "Open Shift" }).click();
-    await expect(page.getByText("Shift Open", { exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "Open shift" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Open shift" }).click();
+    await expect(page.getByRole("button", { name: "Close shift" })).toBeVisible();
     await page.reload();
-    await expect(page.getByText("Shift Open", { exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Close shift" })).toBeVisible();
 
     // Queue a sale the server will refuse, ahead of a good one
     await page.evaluate(async () => {
@@ -138,56 +257,40 @@ test.describe("Admin & Offline POS End-to-End against Live Backend", () => {
       await new Promise((resolve) => (tx.oncomplete = resolve));
     });
 
-    await page.getByRole("button", { name: /Royal Silk Emulsion/i }).click();
-    await page.getByRole("button", { name: /Complete Sale/i }).click();
-    await expect(page.getByText("Pending sync: 1")).toBeVisible();
+    await emulsion(page).click();
+    await completeSale(page);
+    await page.getByRole("button", { name: "New sale" }).click();
+    await expect(page.getByRole("button", { name: "1 to send" })).toBeVisible();
     await expect(page.getByRole("alert")).toContainText("BAD-000001");
 
     // The good sale reached the server, so it is in this shift's cash count
-    await page.getByLabel(/Counted Cash/).fill("25000");
-    await page.getByRole("button", { name: "Close Shift" }).click();
+    await page.getByRole("button", { name: "Close shift" }).click();
+    await page.getByLabel(/Count the cash/).fill("25000");
+    await page.getByRole("dialog").getByRole("button", { name: "Close shift" }).click();
     await expect(page.getByRole("status")).toContainText("Difference: ₦0.00");
-    await expect(page.getByRole("button", { name: "Open Shift" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Open shift" })).toBeVisible();
   });
 
-  test("owner adds a product photo, sees it on the POS, and removes it again", async ({ page }) => {
-    await page.goto("/login");
-    await page.getByLabel("Email address").fill(OWNER_EMAIL);
-    await page.getByLabel("Password").fill(OWNER_PASSWORD);
-    await page.getByRole("button", { name: "Sign In" }).click();
-    await expect(page).toHaveURL(/\/$/);
-    await page.goto("/catalog");
-    await page.getByLabel("Find a product").fill("Royal Silk");
-    await page.getByRole("button", { name: "Search" }).click();
-
-    // A 2000 x 1000 picture, drawn here so no photo has to live in the repository
-    const base64 = await page.evaluate(() => {
-      const canvas = document.createElement("canvas");
-      canvas.width = 2000;
-      canvas.height = 1000;
-      const ctx = canvas.getContext("2d")!;
-      ctx.fillStyle = "#2a7f9e";
-      ctx.fillRect(0, 0, 2000, 1000);
-      return canvas.toDataURL("image/png").split(",")[1];
-    });
-    await page.getByLabel(/^(Add|Change) photo of Royal Silk Emulsion/).first().setInputFiles({
-      name: "paint.png",
-      mimeType: "image/png",
-      buffer: Buffer.from(base64, "base64"),
-    });
+  test("owner changes a paint's picture, sees it on the POS, and removes it again", async ({ page }) => {
+    await signIn(page, OWNER_EMAIL, OWNER_PASSWORD);
+    await page.goto("/products");
+    await page.getByLabel("Find a paint").fill("Royal Silk");
+    await page.getByRole("button", { name: /^Edit Royal Silk Emulsion/ }).first().click();
+    await page
+      .getByLabel(/^(Add|Change) photo of Royal Silk Emulsion/)
+      .setInputFiles(await picture(page));
     await expect(page.getByRole("status")).toContainText("Photo saved for Royal Silk Emulsion");
 
-    // The same photo shows on the POS tile
     await page.goto("/pos");
-    await page.getByLabel("POS Business Unit").selectOption({ label: "Paint Shop" });
-    const picture = page.getByRole("button", { name: /Royal Silk Emulsion/i }).locator("img");
-    await expect(picture).toHaveAttribute("src", /\/products\/[0-9a-f]{32}\.webp$/);
-    await expect.poll(() => picture.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(1200);
+    const photo = emulsion(page).locator("img");
+    await expect(photo).toHaveAttribute("src", /\/products\/[0-9a-f]{32}\.webp$/);
+    await expect.poll(() => photo.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(1200);
 
-    await page.goto("/catalog");
+    await page.goto("/products");
     page.on("dialog", (dialog) => void dialog.accept());
-    await page.getByLabel("Remove photo of Royal Silk Emulsion").first().click();
+    await page.getByRole("button", { name: /^Edit Royal Silk Emulsion/ }).first().click();
+    await page.getByLabel("Remove photo of Royal Silk Emulsion").click();
     await expect(page.getByRole("status")).toContainText("Photo removed");
-    await expect(page.getByLabel("Add photo of Royal Silk Emulsion").first()).toBeAttached();
+    await expect(page.getByLabel("Add photo of Royal Silk Emulsion")).toBeAttached();
   });
 });

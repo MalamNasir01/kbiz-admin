@@ -1,411 +1,248 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { apiClient, ensureCsrfCookie } from "../api/client";
-import type { components } from "../api/schema";
 import { useAuth } from "../auth/AuthContext";
 import { EmptyState } from "../components/EmptyState";
-import { formatNairaFromKobo, nairaToKobo } from "../lib/money";
+import { OrderDetails } from "../components/OrderDetails";
+import { formatNairaFromKobo } from "../lib/money";
 import { loadOrderBoard, type OrderBoard } from "../lib/orderBoard";
+import {
+  itemsLine,
+  NEXT_STEP,
+  PAYMENT_WORDS,
+  STATUS_WORDS,
+  type Order,
+  type OrderStatus,
+} from "../lib/orderSteps";
+import { errorText } from "../lib/shop";
 import tbl from "./AdminTables.module.css";
 import styles from "./OrdersPage.module.css";
 
-type Order = components["schemas"]["AdminOrder"];
-type OrderStatus = components["schemas"]["OrderStatusEnum"];
-type PaymentMethod = components["schemas"]["PaymentMethodEnum"];
-
-const COLUMNS: { status: OrderStatus; label: string }[] = [
-  { status: "new", label: "New" },
-  { status: "confirmed", label: "Confirmed" },
-  { status: "packed", label: "Packed" },
-  { status: "out_for_delivery", label: "Out for delivery" },
-  { status: "delivered", label: "Delivered" },
-  { status: "cancelled", label: "Cancelled" },
-];
-
-const ALLOWED_NEXT: Record<OrderStatus, OrderStatus[]> = {
-  new: ["confirmed", "cancelled"],
-  confirmed: ["packed", "cancelled"],
-  packed: ["out_for_delivery", "cancelled"],
-  out_for_delivery: ["delivered", "cancelled"],
-  delivered: [],
-  cancelled: [],
-};
+type Tab = "todo" | OrderStatus | "counter";
+const WAITING: OrderStatus[] = ["new", "confirmed", "packed", "out_for_delivery"];
 
 export function OrdersPage() {
   const { selectedUnitId } = useAuth();
-  const [orders, setOrders] = useState<Order[]>([]);
-  const [loaded, setLoaded] = useState(false);
-  const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
-  const [draggedOrderId, setDraggedOrderId] = useState<string | null>(null);
-  const [feedback, setFeedback] = useState("");
-  const [counts, setCounts] = useState<OrderBoard["counts"]>({});
+  const [board, setBoard] = useState<OrderBoard | null>(null);
+  const [tab, setTab] = useState<Tab>("todo");
+  const [search, setSearch] = useState("");
+  const [found, setFound] = useState<{ words: string; orders: Order[] } | null>(null);
+  const [openId, setOpenId] = useState("");
+  const [message, setMessage] = useState("");
+  const [busyId, setBusyId] = useState("");
 
-  // Payment & delivery fee forms
-  const [feeInput, setFeeInput] = useState("");
-  const [payMethod, setPayMethod] = useState<PaymentMethod>("bank_transfer");
-  const [payAmount, setPayAmount] = useState("");
-  const [payRef, setPayRef] = useState("");
+  const find = useCallback(
+    async (words: string) => {
+      const { data } = await apiClient.GET("/api/v1/orders/", {
+        params: { query: { business_unit: selectedUnitId, search: words, page_size: 50 } },
+      });
+      if (data) setFound({ words, orders: data.results });
+      else setMessage("The search did not work. Try again.");
+    },
+    [selectedUnitId],
+  );
 
-  // Refund form
-  const [refundLineId, setRefundLineId] = useState("");
-  const [refundQty, setRefundQty] = useState("1");
-  const [refundAmount, setRefundAmount] = useState("");
-  const [refundReturnStock, setRefundReturnStock] = useState(false);
-  const [refundReason, setRefundReason] = useState("");
-
-  const loadOrders = useCallback(async () => {
+  const load = useCallback(async () => {
     const data = await loadOrderBoard(selectedUnitId);
-    if (!data) {
-      setFeedback("Orders could not be loaded. Check the connection and refresh the page.");
-      return;
-    }
-    setCounts(data.counts);
-    const list = data.results;
-    setOrders(list);
-    setLoaded(data !== undefined);
-    setSelectedOrder((prev) => (prev ? list.find((o) => o.id === prev.id) ?? null : null));
+    if (data) setBoard(data);
+    else setMessage("Orders could not be loaded. Check the connection and refresh the page.");
   }, [selectedUnitId]);
 
   useEffect(() => {
-    void loadOrders();
-  }, [loadOrders]);
+    void load();
+  }, [load]);
 
-  async function moveOrder(order: Order, nextStatus: OrderStatus) {
-    setFeedback("");
-    let returnToStock = false;
-    if (
-      nextStatus === "cancelled" &&
-      (order.status === "packed" || order.status === "out_for_delivery")
-    ) {
-      returnToStock = window.confirm(
-        "Return packed items from this cancelled order back to stock? Click OK to return to stock, or Cancel to leave stock unchanged.",
+  async function reload() {
+    await Promise.all([load(), found ? find(found.words) : null]);
+  }
+
+  async function move(order: Order, to: OrderStatus, backToStock = false, reason = "") {
+    setBusyId(order.id);
+    setMessage("");
+    try {
+      await ensureCsrfCookie();
+      const { error } = await apiClient.POST("/api/v1/orders/{id}/transition/", {
+        params: { path: { id: order.id } },
+        body: { status: to, return_to_stock: backToStock, reason },
+      });
+      setMessage(
+        error
+          ? errorText(error, "That step could not be saved. Refresh the page and try again.")
+          : `${order.order_number} is now: ${STATUS_WORDS[to].toLowerCase()}.`,
       );
-    }
-    await ensureCsrfCookie();
-    const { error } = await apiClient.POST("/api/v1/orders/{id}/transition/", {
-      params: { path: { id: order.id } },
-      body: { status: nextStatus, return_to_stock: returnToStock, reason: "" },
-    });
-    if (error) {
-      setFeedback(`Transition ${order.status} → ${nextStatus} is not allowed.`);
-      return;
-    }
-    setFeedback(`Moved ${order.order_number} to ${nextStatus.replaceAll("_", " ")}.`);
-    await loadOrders();
-  }
-
-  async function handleDeliveryFee(e: FormEvent) {
-    e.preventDefault();
-    if (!selectedOrder) return;
-    await ensureCsrfCookie();
-    const { error } = await apiClient.PATCH("/api/v1/orders/{id}/delivery-fee/", {
-      params: { path: { id: selectedOrder.id } },
-      body: { delivery_fee_kobo: nairaToKobo(feeInput) },
-    });
-    if (!error) {
-      setFeeInput("");
-      setFeedback("Delivery fee updated.");
-      await loadOrders();
+      await reload();
+    } catch {
+      setMessage("No connection. Try again in a moment.");
+    } finally {
+      setBusyId("");
     }
   }
 
-  async function handlePayment(e: FormEvent) {
+  function handleSearch(e: FormEvent) {
     e.preventDefault();
-    if (!selectedOrder) return;
-    await ensureCsrfCookie();
-    const { error } = await apiClient.POST("/api/v1/orders/{id}/payments/", {
-      params: { path: { id: selectedOrder.id } },
-      body: {
-        method: payMethod,
-        amount_kobo: nairaToKobo(payAmount),
-        reference: payRef,
-      },
-    });
-    if (!error) {
-      setPayAmount("");
-      setPayRef("");
-      setFeedback("Payment recorded.");
-      await loadOrders();
-    }
+    const words = search.trim();
+    if (words) void find(words);
+    else setFound(null);
   }
 
-  async function handleRefund(e: FormEvent) {
-    e.preventDefault();
-    if (!selectedOrder || !refundLineId) return;
-    await ensureCsrfCookie();
-    const { error } = await apiClient.POST("/api/v1/orders/{id}/refunds/", {
-      params: { path: { id: selectedOrder.id } },
-      body: {
-        method: payMethod,
-        reason: refundReason,
-        is_void: false,
-        lines: [
-          {
-            sale_line_id: refundLineId,
-            qty_refunded: refundQty,
-            refund_amount_kobo: nairaToKobo(refundAmount),
-            return_to_stock: refundReturnStock,
-          },
-        ],
-      },
-    });
-    if (!error) {
-      setRefundReason("");
-      setRefundAmount("");
-      setFeedback("Refund recorded.");
-      await loadOrders();
-    }
-  }
+  const all = board ? [...board.results, ...board.counter] : [];
+  const opened = [...(found?.orders ?? []), ...all].find((o) => o.id === openId);
+  const waiting = WAITING.reduce((sum, s) => sum + (board?.counts[s] ?? 0), 0);
+  const tabs: [Tab, string, number | null][] = [
+    ["todo", "To do", waiting],
+    ...WAITING.map((s): [Tab, string, number | null] => [s, STATUS_WORDS[s], board?.counts[s] ?? 0]),
+    ["delivered", "Delivered", null],
+    ["cancelled", "Cancelled", null],
+    ["counter", "Counter sales", null],
+  ];
+
+  let shown = all;
+  if (found) shown = found.orders;
+  else if (tab === "counter") shown = board?.counter ?? [];
+  else if (tab === "todo") {
+    // Oldest first: they have waited longest
+    shown = (board?.results ?? [])
+      .filter((o) => WAITING.includes(o.status))
+      .sort((a, b) => a.created_at.localeCompare(b.created_at));
+  } else shown = (board?.results ?? []).filter((o) => o.status === tab);
 
   return (
     <div>
       <div className={tbl.headerRow}>
-        <h1>Order Board (Kanban)</h1>
+        <h1>Orders</h1>
+        <form className={styles.search} role="search" onSubmit={handleSearch}>
+          <input
+            type="search"
+            aria-label="Find an order"
+            placeholder="Order number, name or phone"
+            value={search}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              if (!e.target.value) setFound(null);
+            }}
+          />
+          <button type="submit" className={tbl.secondaryBtn}>
+            Find
+          </button>
+        </form>
       </div>
 
-      {feedback && (
-        <div role="status" className={tbl.panel}>
-          {feedback}
+      {message && (
+        <p role="status" className={tbl.notice}>
+          {message}
+        </p>
+      )}
+
+      {found ? (
+        <p>
+          <strong>
+            {found.orders.length} found for “{found.words}”
+          </strong>{" "}
+          <button
+            type="button"
+            className={tbl.secondaryBtn}
+            onClick={() => {
+              setFound(null);
+              setSearch("");
+            }}
+          >
+            Back to all orders
+          </button>
+        </p>
+      ) : (
+        <div className={styles.tabs}>
+          {tabs.map(([key, label, count]) => (
+            <button
+              key={key}
+              type="button"
+              className={styles.tab}
+              aria-pressed={tab === key}
+              onClick={() => setTab(key)}
+            >
+              {label}
+              {count !== null && <span>{count}</span>}
+            </button>
+          ))}
         </div>
       )}
 
-      {loaded && orders.length === 0 && (
+      {!board && !message && <p className={tbl.muted}>Loading...</p>}
+      {board && shown.length === 0 && (
         <EmptyState picture="/images/admin/empty-orders.svg">
-          No orders yet. New website orders and counter sales appear here.
+          {found
+            ? "No order matches that."
+            : tab === "todo"
+              ? "All done. New website orders will appear here."
+              : "Nothing here at the moment."}
         </EmptyState>
       )}
 
-      <div className={styles.board} aria-label="Order workflow columns">
-        {COLUMNS.map((col) => {
-          const colOrders = orders.filter((o) => o.status === col.status);
+      <ul className={styles.list}>
+        {shown.map((o) => {
+          const step = NEXT_STEP[o.status];
           return (
-            <section
-              key={col.status}
-              className={styles.column}
-              aria-label={col.label}
-              onDragOver={(e) => e.preventDefault()}
-              onDrop={() => {
-                if (!draggedOrderId) return;
-                const dragged = orders.find((o) => o.id === draggedOrderId);
-                setDraggedOrderId(null);
-                if (dragged && dragged.status !== col.status) {
-                  void moveOrder(dragged, col.status);
-                }
-              }}
-            >
-              <div className={styles.columnHeader}>
-                <span>{col.label}</span>
-                <span>{counts[col.status] ?? colOrders.length}</span>
+            <li key={o.id} className={styles.card}>
+              <div className={styles.main}>
+                <p className={styles.top}>
+                  <strong>{o.customer_name || "Counter customer"}</strong>
+                  <span className={styles[o.status]}>{STATUS_WORDS[o.status]}</span>
+                  <span className={o.payment_status === "paid" ? tbl.badgeOk : tbl.badgeWarn}>
+                    {PAYMENT_WORDS[o.payment_status]}
+                  </span>
+                </p>
+                <p>{itemsLine(o)}</p>
+                <p className={tbl.muted}>
+                  {[
+                    o.order_number,
+                    [o.delivery_area, o.delivery_state].filter(Boolean).join(", "),
+                    new Date(o.created_at).toLocaleString("en-NG", {
+                      dateStyle: "medium",
+                      timeStyle: "short",
+                    }),
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </p>
               </div>
-              {(counts[col.status] ?? 0) > colOrders.length && (
-                <p className={styles.cardMeta}>Showing the newest {colOrders.length}</p>
-              )}
-
-              {colOrders.map((order) => {
-                const nextOptions = ALLOWED_NEXT[order.status] ?? [];
-                return (
-                  <article
-                    key={order.id}
-                    className={styles.card}
-                    draggable={nextOptions.length > 0}
-                    onDragStart={() => setDraggedOrderId(order.id)}
+              <strong className={styles.total}>{formatNairaFromKobo(o.total_kobo)}</strong>
+              <div className={styles.actions}>
+                <button
+                  type="button"
+                  className={tbl.secondaryBtn}
+                  aria-label={`Open ${o.order_number}`}
+                  onClick={() => setOpenId(o.id)}
+                >
+                  Open
+                </button>
+                {step && (
+                  <button
+                    type="button"
+                    className={tbl.primaryBtn}
+                    disabled={busyId === o.id}
+                    onClick={() => void move(o, step.to)}
                   >
-                    <div className={styles.cardTitle}>{order.order_number}</div>
-                    <div className={styles.cardMeta}>
-                      {order.customer_name || "Counter customer"} · {order.business_unit_name}
-                    </div>
-                    <div className={styles.cardMeta}>
-                      <strong>{formatNairaFromKobo(order.total_kobo)}</strong> ·{" "}
-                      {order.payment_status.replaceAll("_", " ")}
-                    </div>
-
-                    <div className={styles.cardActions}>
-                      {nextOptions.length > 0 && (
-                        <select
-                          aria-label={`Move order ${order.order_number} to state`}
-                          className={styles.moveSelect}
-                          defaultValue=""
-                          onChange={(e) => {
-                            if (e.target.value) {
-                              void moveOrder(order, e.target.value as OrderStatus);
-                              e.target.value = "";
-                            }
-                          }}
-                        >
-                          <option value="">Move to...</option>
-                          {nextOptions.map((st) => (
-                            <option key={st} value={st}>
-                              {st.replaceAll("_", " ")}
-                            </option>
-                          ))}
-                        </select>
-                      )}
-                      <button
-                        type="button"
-                        className={tbl.secondaryBtn}
-                        onClick={() => {
-                          setSelectedOrder(order);
-                          setRefundLineId(order.lines[0]?.id ?? "");
-                        }}
-                      >
-                        Manage Order
-                      </button>
-                    </div>
-                  </article>
-                );
-              })}
-            </section>
+                    {step.label}
+                  </button>
+                )}
+              </div>
+            </li>
           );
         })}
-      </div>
+      </ul>
+      {!found && ["delivered", "cancelled", "counter"].includes(tab) && shown.length >= 25 && (
+        <p className={tbl.muted}>These are the newest {shown.length}. Use Find for older ones.</p>
+      )}
 
-      {selectedOrder && (
-        <section className={styles.detailDrawer}>
-          <h2>
-            Order {selectedOrder.order_number} — {selectedOrder.customer_name} (
-            {selectedOrder.customer_phone_e164})
-          </h2>
-          <p className={tbl.muted}>
-            Delivery: {selectedOrder.delivery_address}, {selectedOrder.delivery_area},{" "}
-            {selectedOrder.delivery_state}
-          </p>
-          <p>
-            Status: <strong>{selectedOrder.status}</strong> · Payment:{" "}
-            <strong>{selectedOrder.payment_status}</strong> · Total:{" "}
-            <strong>{formatNairaFromKobo(selectedOrder.total_kobo)}</strong>
-          </p>
-          <div style={{ margin: "0.75rem 0" }}>
-            <a
-              href={`/api/v1/orders/${selectedOrder.id}/invoice.pdf`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className={tbl.secondaryBtn}
-            >
-              Download A4 PDF Invoice
-            </a>
-          </div>
-
-          <h3>Items</h3>
-          <ul>
-            {selectedOrder.lines.map((l) => (
-              <li key={l.id}>
-                {l.qty} × {l.product_name_snapshot} ({l.sku_snapshot}) —{" "}
-                {formatNairaFromKobo(l.line_total_kobo)} [{l.pricing_tier}]
-              </li>
-            ))}
-          </ul>
-
-          <div style={{ display: "grid", gap: "1.5rem", marginTop: "1.5rem" }}>
-            <form className={tbl.formRow} onSubmit={handleDeliveryFee}>
-              <div className={tbl.field}>
-                <label htmlFor="ord-fee">Set Delivery Fee (₦)</label>
-                <input
-                  id="ord-fee"
-                  placeholder="e.g. 2500"
-                  required
-                  value={feeInput}
-                  onChange={(e) => setFeeInput(e.target.value)}
-                />
-              </div>
-              <button type="submit" className={tbl.secondaryBtn}>
-                Update Delivery Fee
-              </button>
-            </form>
-
-            <form className={tbl.formRow} onSubmit={handlePayment}>
-              <div className={tbl.field}>
-                <label htmlFor="pay-method">Payment Method</label>
-                <select
-                  id="pay-method"
-                  value={payMethod}
-                  onChange={(e) => setPayMethod(e.target.value as PaymentMethod)}
-                >
-                  <option value="cash">Cash</option>
-                  <option value="bank_transfer">Bank transfer</option>
-                  <option value="card_terminal">Card terminal</option>
-                </select>
-              </div>
-              <div className={tbl.field}>
-                <label htmlFor="pay-amt">Amount (₦)</label>
-                <input
-                  id="pay-amt"
-                  required
-                  placeholder="e.g. 15000"
-                  value={payAmount}
-                  onChange={(e) => setPayAmount(e.target.value)}
-                />
-              </div>
-              <div className={tbl.field}>
-                <label htmlFor="pay-ref">Reference</label>
-                <input
-                  id="pay-ref"
-                  placeholder="Transfer/POS ref"
-                  value={payRef}
-                  onChange={(e) => setPayRef(e.target.value)}
-                />
-              </div>
-              <button type="submit" className={tbl.primaryBtn}>
-                Record Payment
-              </button>
-            </form>
-
-            {selectedOrder.payment_status !== "unpaid" && (
-              <form className={tbl.formRow} onSubmit={handleRefund}>
-                <div className={tbl.field}>
-                  <label htmlFor="ref-line">Refund Line</label>
-                  <select
-                    id="ref-line"
-                    value={refundLineId}
-                    onChange={(e) => setRefundLineId(e.target.value)}
-                  >
-                    {selectedOrder.lines.map((l) => (
-                      <option key={l.id} value={l.id}>
-                        {l.sku_snapshot} ({l.qty})
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div className={tbl.field}>
-                  <label htmlFor="ref-qty">Qty</label>
-                  <input
-                    id="ref-qty"
-                    required
-                    value={refundQty}
-                    onChange={(e) => setRefundQty(e.target.value)}
-                  />
-                </div>
-                <div className={tbl.field}>
-                  <label htmlFor="ref-amt">Refund Amount (₦)</label>
-                  <input
-                    id="ref-amt"
-                    required
-                    value={refundAmount}
-                    onChange={(e) => setRefundAmount(e.target.value)}
-                  />
-                </div>
-                <div className={tbl.field}>
-                  <label htmlFor="ref-reason">Reason</label>
-                  <input
-                    id="ref-reason"
-                    required
-                    value={refundReason}
-                    onChange={(e) => setRefundReason(e.target.value)}
-                  />
-                </div>
-                <label style={{ display: "inline-flex", alignItems: "center", gap: "0.4rem" }}>
-                  <input
-                    type="checkbox"
-                    checked={refundReturnStock}
-                    onChange={(e) => setRefundReturnStock(e.target.checked)}
-                  />
-                  Return items to stock
-                </label>
-                <button type="submit" className={tbl.secondaryBtn}>
-                  Record Refund
-                </button>
-              </form>
-            )}
-          </div>
-        </section>
+      {opened && (
+        <OrderDetails
+          key={opened.id}
+          order={opened}
+          onClose={() => setOpenId("")}
+          onChanged={reload}
+          onMove={async (to, backToStock, reason) => {
+            setOpenId("");
+            await move(opened, to, backToStock, reason);
+          }}
+        />
       )}
     </div>
   );

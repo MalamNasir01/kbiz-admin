@@ -1,3 +1,5 @@
+import { apiClient, ensureCsrfCookie } from "../api/client";
+
 const MAX_SIDE = 1600;
 
 /**
@@ -32,4 +34,17 @@ export function photoError(error: unknown): string {
   return Array.isArray(reasons) && typeof reasons[0] === "string"
     ? reasons[0]
     : "The photo could not be saved. Check the connection and try again.";
+}
+
+/** Send a photo for a product. Answers with what went wrong, or nothing when it is saved. */
+export async function uploadPhoto(productId: string, file: File): Promise<string> {
+  const form = new FormData();
+  form.append("photo", await shrinkPhoto(file), "photo.jpg");
+  await ensureCsrfCookie();
+  const { error } = await apiClient.POST("/api/v1/products/{id}/photo/", {
+    params: { path: { id: productId } },
+    body: { photo: "" },
+    bodySerializer: () => form,
+  });
+  return error ? photoError(error) : "";
 }

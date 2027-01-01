@@ -1,6 +1,6 @@
 import { useState, type ChangeEvent } from "react";
 import { apiClient, ensureCsrfCookie } from "../api/client";
-import { photoError, shrinkPhoto } from "../lib/photo";
+import { photoError, uploadPhoto } from "../lib/photo";
 import { ProductPicture } from "./ProductPicture";
 import styles from "./ProductPhoto.module.css";
 
@@ -36,14 +36,8 @@ export function ProductPhoto({ productId, name, imageUrl, canManage, onMessage, 
     e.target.value = ""; // So picking the same file again still counts
     if (!file) return;
     void run(async () => {
-      const form = new FormData();
-      form.append("photo", await shrinkPhoto(file), "photo.jpg");
-      const { error } = await apiClient.POST("/api/v1/products/{id}/photo/", {
-        params: { path: { id: productId } },
-        body: { photo: "" },
-        bodySerializer: () => form,
-      });
-      return error ? photoError(error) : `Photo saved for ${name}. It is now on the website and POS.`;
+      const problem = await uploadPhoto(productId, file);
+      return problem || `Photo saved for ${name}. It is now on the website and POS.`;
     });
   }
 

@@ -1,0 +1,61 @@
+.receipt {
+  max-width: 400px;
+  margin: 0 auto;
+  padding: 1.4em;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: #fff;
+  color: #000;
+  font-size: 1.1rem;
+  line-height: 1.4;
+}
+.head,
+.thanks,
+.copy {
+  text-align: center;
+}
+.head strong {
+  font-size: 1.3em;
+}
+.copy {
+  margin-top: 0.4em;
+  border: 2px solid #000;
+  font-weight: 700;
+}
+.meta,
+.sums {
+  margin: 0.7em 0;
+  padding: 0.7em 0;
+  border-top: 1px dashed #000;
+  border-bottom: 1px dashed #000;
+}
+.item {
+  margin-bottom: 0.5em;
+  font-weight: 600;
+}
+.item .row {
+  font-weight: 400;
+}
+.row {
+  display: flex;
+  justify-content: space-between;
+  gap: 1em;
+}
+.row span:last-child {
+  white-space: nowrap;
+}
+.total {
+  font-size: 1.35em;
+  font-weight: 800;
+}
+
+@media print {
+  .receipt {
+    max-width: 150mm;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    /* 1vw is a hundredth of the paper: about 10pt on a 58mm roll, 12pt on 80mm, 17pt on A4 */
+    font-size: clamp(10pt, 5.2vw, 17pt);
+  }
+}

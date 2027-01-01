@@ -2,19 +2,18 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { apiClient, ensureCsrfCookie } from "../api/client";
 import type { components } from "../api/schema";
 import { useAuth } from "../auth/AuthContext";
+import { errorText } from "../lib/shop";
 import styles from "./AdminTables.module.css";
 
 type StaffUser = components["schemas"]["UserMe"];
-type BusinessUnit = components["schemas"]["BusinessUnit"];
 type CustomerRow = components["schemas"]["CustomerProfile"];
 type RoleEnum = components["schemas"]["RoleEnum"];
 
 export function StaffPage() {
-  const { user } = useAuth();
+  const { user, units, unit: shop } = useAuth();
   const isOwner = user?.role === "owner";
 
   const [staff, setStaff] = useState<StaffUser[]>([]);
-  const [units, setUnits] = useState<BusinessUnit[]>([]);
   const [customers, setCustomers] = useState<CustomerRow[]>([]);
   const [message, setMessage] = useState("");
 
@@ -27,17 +26,15 @@ export function StaffPage() {
 
   // Assign unit / discount form
   const [targetUserId, setTargetUserId] = useState("");
-  const [targetUnitId, setTargetUnitId] = useState("");
+  const [targetUnitId, setTargetUnitId] = useState(shop?.id ?? "");
   const [maxDiscountPct, setMaxDiscountPct] = useState("5");
 
   const loadAll = useCallback(async () => {
-    const [staffRes, unitsRes, custRes] = await Promise.all([
+    const [staffRes, custRes] = await Promise.all([
       apiClient.GET("/api/v1/users/"),
-      apiClient.GET("/api/v1/business-units/"),
       apiClient.GET("/api/v1/customers/"),
     ]);
     setStaff(staffRes.data?.results ?? []);
-    setUnits(unitsRes.data?.results ?? []);
     setCustomers(custRes.data?.results ?? []);
   }, []);
 
@@ -49,7 +46,7 @@ export function StaffPage() {
     e.preventDefault();
     setMessage("");
     await ensureCsrfCookie();
-    const { error } = await apiClient.POST("/api/v1/users/", {
+    const { data: made, error } = await apiClient.POST("/api/v1/users/", {
       body: {
         email,
         full_name: fullName,
@@ -60,14 +57,25 @@ export function StaffPage() {
       },
     });
     if (error) {
-      setMessage("Could not create staff user. Ensure email is unique and password is at least 10 characters.");
+      setMessage(errorText(error, "That could not be saved. The email may already be in use."));
       return;
+    }
+    let message = `${fullName || email} can now sign in.`;
+    // Without a shop, a new cashier would open the POS and find nothing to sell
+    if (role !== "owner" && shop) {
+      const { error: unassigned } = await apiClient.PUT("/api/v1/users/{id}/units/", {
+        params: { path: { id: made.id } },
+        body: { memberships: [{ business_unit: shop.id, max_discount_bps: 0 }] },
+      });
+      message = unassigned
+        ? `${fullName || email} is saved. Now choose their shop below, or they cannot sell.`
+        : `${fullName || email} can now sign in and work in ${shop.name}.`;
     }
     setEmail("");
     setFullName("");
     setPhone("");
     setPassword("");
-    setMessage("Staff user created.");
+    setMessage(message);
     await loadAll();
   }
 
@@ -95,20 +103,20 @@ export function StaffPage() {
         body: { memberships: merged },
       });
       if (error) {
-        setMessage("Could not update unit assignments.");
+        setMessage("That could not be saved. Try again.");
         return;
       }
-      setMessage("Unit assignment and discount cap updated.");
+      setMessage("Saved.");
     } else {
       const { error } = await apiClient.PATCH("/api/v1/users/{id}/discount-limit/", {
         params: { path: { id: targetUserId } },
         body: { business_unit: targetUnitId, max_discount_bps: bps },
       });
       if (error) {
-        setMessage("Could not update cashier discount limit.");
+        setMessage("That could not be saved. Try again.");
         return;
       }
-      setMessage("Cashier discount limit updated.");
+      setMessage("Saved.");
     }
     await loadAll();
   }
@@ -125,13 +133,13 @@ export function StaffPage() {
   return (
     <div>
       <div className={styles.headerRow}>
-        <h1>Staff &amp; Customers</h1>
+        <h1>Staff</h1>
       </div>
 
       {message && (
-        <div className={styles.panel}>
-          <strong>{message}</strong>
-        </div>
+        <p role="status" className={styles.notice}>
+          {message}
+        </p>
       )}
 
       {isOwner && (
@@ -177,12 +185,14 @@ export function StaffPage() {
               >
                 <option value="manager">Manager</option>
                 <option value="cashier">Cashier</option>
-                <option value="farm_staff">Farm Staff</option>
+                {(shop?.enable_poultry || shop?.enable_crops) && (
+                  <option value="farm_staff">Farm staff</option>
+                )}
                 <option value="owner">Owner</option>
               </select>
             </div>
             <div className={styles.field}>
-              <label htmlFor="st-pass">Temporary Password (min 10 chars)</label>
+              <label htmlFor="st-pass">First password (10 letters or more)</label>
               <input
                 id="st-pass"
                 type="password"
@@ -193,24 +203,24 @@ export function StaffPage() {
               />
             </div>
             <button type="submit" className={styles.primaryBtn}>
-              Create Staff
+              Add staff
             </button>
           </form>
         </section>
       )}
 
       <section className={styles.panel}>
-        <h2>{isOwner ? "Assign Business Unit & Cashier Discount Cap" : "Set Cashier Discount Limit"}</h2>
+        <h2>{isOwner ? "Where they work, and the discount they may give" : "The discount a cashier may give"}</h2>
         <form className={styles.formRow} onSubmit={handleAssignUnit}>
           <div className={styles.field}>
-            <label htmlFor="as-user">Staff Member</label>
+            <label htmlFor="as-user">Who</label>
             <select
               id="as-user"
               required
               value={targetUserId}
               onChange={(e) => setTargetUserId(e.target.value)}
             >
-              <option value="">Select staff...</option>
+              <option value="">Choose...</option>
               {staff
                 .filter((u) => (isOwner ? u.role !== "owner" : u.role === "cashier"))
                 .map((u) => (
@@ -221,14 +231,14 @@ export function StaffPage() {
             </select>
           </div>
           <div className={styles.field}>
-            <label htmlFor="as-unit">Business Unit</label>
+            <label htmlFor="as-unit">Business</label>
             <select
               id="as-unit"
               required
               value={targetUnitId}
               onChange={(e) => setTargetUnitId(e.target.value)}
             >
-              <option value="">Select unit...</option>
+              <option value="">Choose...</option>
               {units.map((u) => (
                 <option key={u.id} value={u.id}>
                   {u.name}
@@ -237,7 +247,7 @@ export function StaffPage() {
             </select>
           </div>
           <div className={styles.field}>
-            <label htmlFor="as-disc">Max Cashier Discount (%)</label>
+            <label htmlFor="as-disc">Largest discount (%)</label>
             <input
               id="as-disc"
               type="number"
@@ -249,13 +259,13 @@ export function StaffPage() {
             />
           </div>
           <button type="submit" className={styles.primaryBtn}>
-            Save Assignment
+            Save
           </button>
         </form>
       </section>
 
       <section className={styles.panel}>
-        <h2>Staff Directory</h2>
+        <h2>Everyone</h2>
         <div className={styles.tableWrap}>
           <table className={styles.table}>
             <thead>
@@ -263,7 +273,7 @@ export function StaffPage() {
                 <th>Name</th>
                 <th>Email</th>
                 <th>Role</th>
-                <th>Assigned Units &amp; Discount Caps</th>
+                <th>Works in</th>
                 <th>Status</th>
               </tr>
             </thead>
@@ -272,20 +282,20 @@ export function StaffPage() {
                 <tr key={u.id}>
                   <td>{u.full_name || "—"}</td>
                   <td>{u.email}</td>
-                  <td>{u.role}</td>
+                  <td>{u.role.replace("_", " ")}</td>
                   <td>
                     {u.role === "owner"
-                      ? "All business units"
+                      ? "Everywhere"
                       : u.unit_memberships.length > 0
                         ? u.unit_memberships
                             .map(
                               (m) =>
-                                `${m.business_unit_name} (${((m.max_discount_bps ?? 0) / 100).toFixed(1)}% max disc)`,
+                                `${m.business_unit_name} (${((m.max_discount_bps ?? 0) / 100).toFixed(1)}% discount)`,
                             )
                             .join(", ")
-                        : "Unassigned"}
+                        : "Nowhere yet"}
                   </td>
-                  <td>{u.is_active ? "Active" : "Inactive"}</td>
+                  <td>{u.is_active ? "Can sign in" : "Blocked"}</td>
                 </tr>
               ))}
             </tbody>
@@ -294,7 +304,7 @@ export function StaffPage() {
       </section>
 
       <section className={styles.panel}>
-        <h2>Customer Directory &amp; Wholesale Eligibility</h2>
+        <h2>Customers and who gets bulk prices</h2>
         <div className={styles.tableWrap}>
           <table className={styles.table}>
             <thead>
@@ -302,7 +312,7 @@ export function StaffPage() {
                 <th>Name</th>
                 <th>Phone</th>
                 <th>State / Area</th>
-                <th>Pricing Tier</th>
+                <th>Price</th>
                 <th>Action</th>
               </tr>
             </thead>
@@ -315,7 +325,7 @@ export function StaffPage() {
                     {c.state} {c.area_landmark ? `/ ${c.area_landmark}` : ""}
                   </td>
                   <td>
-                    <strong>{c.is_wholesale ? "Wholesale" : "Retail"}</strong>
+                    <strong>{c.is_wholesale ? "Bulk price" : "Normal price"}</strong>
                   </td>
                   <td>
                     <button
@@ -323,7 +333,7 @@ export function StaffPage() {
                       className={styles.secondaryBtn}
                       onClick={() => void handleToggleWholesale(c)}
                     >
-                      {c.is_wholesale ? "Remove Wholesale" : "Mark Wholesale"}
+                      {c.is_wholesale ? "Give normal price" : "Give bulk price"}
                     </button>
                   </td>
                 </tr>

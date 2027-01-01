@@ -25,3 +25,48 @@ textarea {
   outline: 3px solid var(--color-primary);
   outline-offset: 2px;
 }
+
+h1,
+h2,
+h3 {
+  line-height: 1.2;
+}
+
+.print-sheet {
+  display: none;
+}
+
+@media print {
+  body {
+    background: #fff;
+  }
+  body:has(.print-sheet) #root {
+    display: none;
+  }
+  .print-sheet {
+    display: block;
+    color: #000;
+    font-size: 11pt;
+  }
+  .print-sheet h1 {
+    margin: 0 0 4pt;
+    font-size: 18pt;
+  }
+  .print-sheet table {
+    width: 100%;
+    margin-top: 12pt;
+    border-collapse: collapse;
+  }
+  .print-sheet th,
+  .print-sheet td {
+    padding: 5pt 6pt;
+    border-bottom: 1px solid #bbb;
+    text-align: left;
+  }
+  .print-sheet .num {
+    text-align: right;
+  }
+  .print-sheet tr {
+    break-inside: avoid;
+  }
+}
