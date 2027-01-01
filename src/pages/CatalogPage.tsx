@@ -2,18 +2,27 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { apiClient, ensureCsrfCookie } from "../api/client";
 import type { components } from "../api/schema";
 import { useAuth } from "../auth/AuthContext";
+import { EmptyState } from "../components/EmptyState";
+import { ProductPhoto } from "../components/ProductPhoto";
 import { formatNairaFromKobo } from "../lib/money";
 import styles from "./AdminTables.module.css";
 
 type VariantRow = components["schemas"]["ProductVariantNoCost"] & {
   buying_cost_kobo?: number;
 };
+const PAGE_SIZE = 50;
+
 type CsvPreview = components["schemas"]["CsvImportPreviewResponse"];
 
 export function CatalogPage() {
   const { user, selectedUnitId } = useAuth();
   const [variants, setVariants] = useState<VariantRow[]>([]);
   const [loading, setLoading] = useState(true);
+  const [total, setTotal] = useState(0);
+  const [pages, setPages] = useState(1);
+  const [searchInput, setSearchInput] = useState("");
+  const [search, setSearch] = useState("");
+  const [photoMessage, setPhotoMessage] = useState("");
   const [csvText, setCsvText] = useState("");
   const [preview, setPreview] = useState<CsvPreview | null>(null);
   const [importMessage, setImportMessage] = useState("");
@@ -21,19 +30,38 @@ export function CatalogPage() {
   const canManage = user?.role === "owner" || user?.role === "manager";
 
   const loadVariants = useCallback(async () => {
-    setLoading(true);
     try {
-      const query = selectedUnitId !== "all" ? { business_unit: selectedUnitId } : {};
-      const { data } = await apiClient.GET("/api/v1/variants/", { params: { query } });
-      setVariants((data?.results ?? []) as VariantRow[]);
+      const loaded = await Promise.all(
+        Array.from({ length: pages }, (_, i) =>
+          apiClient.GET("/api/v1/variants/", {
+            params: {
+              query: {
+                page: i + 1,
+                page_size: PAGE_SIZE,
+                ...(search ? { search } : {}),
+                ...(selectedUnitId !== "all" ? { business_unit: selectedUnitId } : {}),
+              },
+            },
+          }),
+        ),
+      );
+      const rows = loaded.flatMap(({ data }) => (data?.results ?? []) as VariantRow[]);
+      setVariants([...new Map(rows.map((row) => [row.id, row])).values()]);
+      setTotal(loaded[0].data?.count ?? 0);
     } finally {
       setLoading(false);
     }
-  }, [selectedUnitId]);
+  }, [selectedUnitId, search, pages]);
 
   useEffect(() => {
     void loadVariants();
   }, [loadVariants]);
+
+  function handleSearch(e: FormEvent) {
+    e.preventDefault();
+    setPages(1);
+    setSearch(searchInput.trim());
+  }
 
   async function handlePreview(e: FormEvent) {
     e.preventDefault();
@@ -84,16 +112,44 @@ export function CatalogPage() {
       </div>
 
       <section className={styles.panel}>
-        <h2>Product Variants</h2>
+        <h2>Products</h2>
+        <form className={styles.formRow} onSubmit={handleSearch} style={{ marginBottom: "1rem" }}>
+          <div className={styles.field}>
+            <label htmlFor="catalog-search">Find a product</label>
+            <input
+              id="catalog-search"
+              type="search"
+              placeholder="Name, size or SKU"
+              value={searchInput}
+              onChange={(e) => setSearchInput(e.target.value)}
+            />
+          </div>
+          <button type="submit" className={styles.secondaryBtn}>
+            Search
+          </button>
+        </form>
+        {canManage && (
+          <p className={styles.muted}>
+            One photo covers every size of a product. Products without a photo show a drawing.
+          </p>
+        )}
+        {photoMessage && (
+          <p role="status">
+            <strong>{photoMessage}</strong>
+          </p>
+        )}
         {loading ? (
-          <p className={styles.muted}>Loading variants...</p>
+          <p className={styles.muted}>Loading products...</p>
+        ) : variants.length === 0 && search ? (
+          <p className={styles.muted}>Nothing matches “{search}”.</p>
         ) : variants.length === 0 ? (
-          <p className={styles.muted}>No product variants yet. Import via CSV below or create products via API.</p>
+          <EmptyState picture="/images/admin/all-stocked.svg">No products yet. Import them from a CSV file below.</EmptyState>
         ) : (
           <div className={styles.tableWrap}>
             <table className={styles.table}>
               <thead>
                 <tr>
+                  <th>Photo</th>
                   <th>SKU</th>
                   <th>Product</th>
                   <th>Size / Unit</th>
@@ -107,6 +163,16 @@ export function CatalogPage() {
               <tbody>
                 {variants.map((v) => (
                   <tr key={v.id}>
+                    <td>
+                      <ProductPhoto
+                        productId={v.product}
+                        name={v.product_name}
+                        imageUrl={v.image_url ?? ""}
+                        canManage={canManage}
+                        onMessage={setPhotoMessage}
+                        onChanged={loadVariants}
+                      />
+                    </td>
                     <td>{v.sku}</td>
                     <td>{v.product_name}</td>
                     <td>
@@ -127,6 +193,14 @@ export function CatalogPage() {
                 ))}
               </tbody>
             </table>
+            {variants.length < total && (
+              <p>
+                Showing {variants.length} of {total}{" "}
+                <button type="button" className={styles.secondaryBtn} onClick={() => setPages((n) => n + 1)}>
+                  Show more
+                </button>
+              </p>
+            )}
           </div>
         )}
       </section>

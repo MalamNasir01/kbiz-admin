@@ -1,0 +1,61 @@
+.photo {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.picture {
+  flex: none;
+  width: 64px;
+  height: 64px;
+  object-fit: cover;
+  border-radius: var(--radius-sm);
+}
+
+.actions {
+  display: grid;
+  justify-items: start;
+}
+
+.pick,
+.remove {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--color-primary);
+  font: inherit;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.remove {
+  color: var(--color-ink-muted);
+  font-weight: 500;
+}
+
+.pick:hover,
+.remove:hover {
+  text-decoration: underline;
+}
+
+.pick:focus-within {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.pick[data-busy] {
+  color: var(--color-ink-muted);
+  cursor: progress;
+}
+
+.pick input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}

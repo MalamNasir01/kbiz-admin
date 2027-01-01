@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { apiClient, ensureCsrfCookie } from "../api/client";
 import type { components } from "../api/schema";
 import { useAuth } from "../auth/AuthContext";
+import { EmptyState } from "../components/EmptyState";
 import { formatNairaFromKobo } from "../lib/money";
 import styles from "./AdminTables.module.css";
 
@@ -47,7 +48,7 @@ export function PurchasingPage() {
       <section className={styles.panel}>
         <h2>Purchase Orders</h2>
         {purchases.length === 0 ? (
-          <p className={styles.muted}>No purchases recorded for this selection yet.</p>
+          <EmptyState picture="/images/admin/empty-purchases.svg">No purchases recorded for this selection yet.</EmptyState>
         ) : (
           <div className={styles.tableWrap}>
             <table className={styles.table}>

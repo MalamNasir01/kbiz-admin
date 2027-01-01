@@ -52,7 +52,10 @@ export function LoginPage() {
 
   return (
     <main className={styles.container}>
+      <div className={styles.scene} aria-hidden="true" />
+      <div className={styles.formSide}>
       <form className={styles.card} onSubmit={handleLogin}>
+        <img className={styles.logo} src="/images/brand/app-icon.svg" alt="" width={56} height={56} />
         <h1 className={styles.title}>Kwargana Biz Enterprise</h1>
         <p className={styles.subtitle}>
           {needs2fa ? "Enter your authenticator or recovery code" : "Owner & Staff Sign In"}
@@ -107,6 +110,7 @@ export function LoginPage() {
           {submitting ? "Signing in..." : needs2fa ? "Verify & Sign In" : "Sign In"}
         </button>
       </form>
+      </div>
     </main>
   );
 }

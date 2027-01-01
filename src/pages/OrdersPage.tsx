@@ -2,7 +2,9 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { apiClient, ensureCsrfCookie } from "../api/client";
 import type { components } from "../api/schema";
 import { useAuth } from "../auth/AuthContext";
+import { EmptyState } from "../components/EmptyState";
 import { formatNairaFromKobo, nairaToKobo } from "../lib/money";
+import { loadOrderBoard, type OrderBoard } from "../lib/orderBoard";
 import tbl from "./AdminTables.module.css";
 import styles from "./OrdersPage.module.css";
 
@@ -31,9 +33,11 @@ const ALLOWED_NEXT: Record<OrderStatus, OrderStatus[]> = {
 export function OrdersPage() {
   const { selectedUnitId } = useAuth();
   const [orders, setOrders] = useState<Order[]>([]);
+  const [loaded, setLoaded] = useState(false);
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
   const [draggedOrderId, setDraggedOrderId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState("");
+  const [counts, setCounts] = useState<OrderBoard["counts"]>({});
 
   // Payment & delivery fee forms
   const [feeInput, setFeeInput] = useState("");
@@ -49,10 +53,15 @@ export function OrdersPage() {
   const [refundReason, setRefundReason] = useState("");
 
   const loadOrders = useCallback(async () => {
-    const query = selectedUnitId !== "all" ? { business_unit: selectedUnitId } : {};
-    const { data } = await apiClient.GET("/api/v1/orders/", { params: { query } });
-    const list = data?.results ?? [];
+    const data = await loadOrderBoard(selectedUnitId);
+    if (!data) {
+      setFeedback("Orders could not be loaded. Check the connection and refresh the page.");
+      return;
+    }
+    setCounts(data.counts);
+    const list = data.results;
     setOrders(list);
+    setLoaded(data !== undefined);
     setSelectedOrder((prev) => (prev ? list.find((o) => o.id === prev.id) ?? null : null));
   }, [selectedUnitId]);
 
@@ -159,6 +168,12 @@ export function OrdersPage() {
         </div>
       )}
 
+      {loaded && orders.length === 0 && (
+        <EmptyState picture="/images/admin/empty-orders.svg">
+          No orders yet. New website orders and counter sales appear here.
+        </EmptyState>
+      )}
+
       <div className={styles.board} aria-label="Order workflow columns">
         {COLUMNS.map((col) => {
           const colOrders = orders.filter((o) => o.status === col.status);
@@ -179,8 +194,11 @@ export function OrdersPage() {
             >
               <div className={styles.columnHeader}>
                 <span>{col.label}</span>
-                <span>{colOrders.length}</span>
+                <span>{counts[col.status] ?? colOrders.length}</span>
               </div>
+              {(counts[col.status] ?? 0) > colOrders.length && (
+                <p className={styles.cardMeta}>Showing the newest {colOrders.length}</p>
+              )}
 
               {colOrders.map((order) => {
                 const nextOptions = ALLOWED_NEXT[order.status] ?? [];

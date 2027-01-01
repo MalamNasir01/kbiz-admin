@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { apiClient } from "../api/client";
 import type { components } from "../api/schema";
 import { useAuth } from "../auth/AuthContext";
+import { EmptyState } from "../components/EmptyState";
 import { formatNairaFromKobo } from "../lib/money";
 import tbl from "./AdminTables.module.css";
 
@@ -39,7 +40,7 @@ export function CropsPage() {
       <section className={tbl.panel}>
         <h2>Planting Cycles</h2>
         {cycles.length === 0 ? (
-          <p className={tbl.muted}>No planting cycles recorded yet.</p>
+          <EmptyState picture="/images/admin/empty-crops.svg">No planting cycles recorded yet.</EmptyState>
         ) : (
           <div className={tbl.tableWrap}>
             <table className={tbl.table}>

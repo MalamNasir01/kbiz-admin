@@ -26,6 +26,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
       <header className={styles.topbar}>
         <div className={styles.brandGroup}>
           <Link to="/" className={styles.brand}>
+            <img src="/images/brand/app-icon.svg" alt="" width={36} height={36} />
             Kwargana Admin
           </Link>
           <span className={styles.roleBadge}>{user?.role}</span>
@@ -63,7 +64,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
           end
           className={({ isActive }) => `${styles.navLink} ${isActive ? styles.navActive : ""}`}
         >
-          Business Units
+          Dashboard
         </NavLink>
         <NavLink
           to="/catalog"
