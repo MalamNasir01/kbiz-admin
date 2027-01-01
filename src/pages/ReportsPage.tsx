@@ -1,182 +1,220 @@
-import { useCallback, useEffect, useState } from "react";
-import { apiClient, ensureCsrfCookie } from "../api/client";
+import { useEffect, useState } from "react";
+import { apiClient } from "../api/client";
 import type { components } from "../api/schema";
 import { useAuth } from "../auth/AuthContext";
+import { PrintSheet } from "../components/PrintSheet";
+import { formatNairaFromKobo } from "../lib/money";
+import { profitSteps, readableTable } from "../lib/reportWords";
+import { errorText, qty } from "../lib/shop";
 import tbl from "./AdminTables.module.css";
+import styles from "./OrdersPage.module.css";
 
-type DailyReportRow = components["schemas"]["DailyReport"];
+type Report = components["schemas"]["ReportJsonResponse"];
 
-const REPORT_TYPES = [
-  { key: "sales", label: "Sales" },
-  { key: "profit", label: "Profit & Loss" },
-  { key: "expenses", label: "Expenses" },
-  { key: "stock", label: "Stock Balances" },
-  { key: "movements", label: "Stock Movements" },
-  { key: "poultry", label: "Poultry Flocks" },
-  { key: "crops", label: "Crop Cycles" },
+const PERIODS: [string, string][] = [
+  ["today", "Today"],
+  ["week", "This week"],
+  ["month", "This month"],
+  ["year", "This year"],
 ];
 
-export function ReportsPage() {
-  const { user, selectedUnitId } = useAuth();
-  const [range, setRange] = useState("month");
-  const [dailyReports, setDailyReports] = useState<DailyReportRow[]>([]);
-  const [msg, setMsg] = useState("");
+const PAY_WORDS: Record<string, string> = {
+  cash: "Cash",
+  bank_transfer: "Bank transfer",
+  card_terminal: "Card",
+};
 
-  const loadDaily = useCallback(async () => {
-    if (user?.role !== "owner") return;
-    const { data } = await apiClient.GET("/api/v1/reports/daily/");
-    setDailyReports(data?.results ?? []);
-  }, [user?.role]);
+function ReportBody({ report }: { report: Report }) {
+  if (report.report_type === "sales") {
+    const m = report.summary;
+    return (
+      <>
+        <table className={tbl.table}>
+          <tbody>
+            {profitSteps(m).map(([label, kobo]) => (
+              <tr key={label}>
+                <td>{label === "Profit" ? <strong>{label}</strong> : label}</td>
+                <td className={`${tbl.num} num`}>
+                  {label === "Profit" ? (
+                    <strong>{formatNairaFromKobo(kobo)}</strong>
+                  ) : (
+                    formatNairaFromKobo(kobo)
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <h3>How customers paid</h3>
+        <table className={tbl.table}>
+          <tbody>
+            {Object.entries(m.payment_methods).map(([method, kobo]) => (
+              <tr key={method}>
+                <td>{PAY_WORDS[method] ?? method.replaceAll("_", " ")}</td>
+                <td className={`${tbl.num} num`}>{formatNairaFromKobo(kobo)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        {m.best_sellers.length > 0 && (
+          <>
+            <h3>What sold most</h3>
+            <table className={tbl.table}>
+              <tbody>
+                {m.best_sellers.map((b) => (
+                  <tr key={b.sku}>
+                    <td>{b.product_name}</td>
+                    <td className={`${tbl.num} num`}>{qty(b.qty_sold)} sold</td>
+                    <td className={`${tbl.num} num`}>{formatNairaFromKobo(b.revenue_kobo)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </>
+        )}
+      </>
+    );
+  }
+  const { headings, rows } = readableTable(report.headers, report.rows);
+  if (rows.length === 0) return <p>Nothing was recorded in this time.</p>;
+  return (
+    <table className={tbl.table}>
+      <thead>
+        <tr>
+          {headings.map((h) => (
+            <th key={h.label} className={h.number ? `${tbl.num} num` : undefined}>
+              {h.label}
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((row, i) => (
+          <tr key={i}>
+            {row.map((cell, j) => (
+              <td key={j} className={headings[j].number ? `${tbl.num} num` : undefined}>
+                {cell}
+              </td>
+            ))}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+export function ReportsPage() {
+  const { unit, selectedUnitId } = useAuth();
+  const [type, setType] = useState("sales");
+  const [range, setRange] = useState("month");
+  const [report, setReport] = useState<Report | null>(null);
+  const [error, setError] = useState("");
+  const [printing, setPrinting] = useState(false);
+
+  const types: [string, string][] = [
+    ["sales", "Sales and profit"],
+    ["expenses", "Expenses"],
+    ["stock", "Stock"],
+    ["movements", "Stock in and out"],
+  ];
+  if (unit?.enable_poultry) types.push(["poultry", "Flocks"]);
+  if (unit?.enable_crops) types.push(["crops", "Crops"]);
 
   useEffect(() => {
-    void loadDaily();
-  }, [loadDaily]);
+    let current = true;
+    setReport(null);
+    setError("");
+    apiClient
+      .GET("/api/v1/reports/{report_type}/", {
+        params: { path: { report_type: type }, query: { range, business_unit: selectedUnitId } },
+      })
+      .then(({ data, error: bad }) => {
+        if (!current) return;
+        if (data) setReport(data as Report);
+        else setError(errorText(bad, "The report could not be made. Try again."));
+      })
+      .catch(() => current && setError("No connection. Try again in a moment."));
+    return () => {
+      current = false; // A slower, older answer must not replace a newer one
+    };
+  }, [type, range, selectedUnitId]);
 
-  async function handleResend(id: string) {
-    setMsg("");
-    await ensureCsrfCookie();
-    await apiClient.POST("/api/v1/reports/daily/{id}/resend/", { params: { path: { id } } });
-    setMsg("Daily report resent.");
-    await loadDaily();
-  }
-
-  async function handleRegenerate(id: string) {
-    setMsg("");
-    await ensureCsrfCookie();
-    await apiClient.POST("/api/v1/reports/daily/{id}/regenerate/", { params: { path: { id } } });
-    setMsg("Daily report regenerated with latest synced POS sales.");
-    await loadDaily();
-  }
-
-  function buildUrl(type: string, fmt: "csv" | "pdf") {
-    const qs = new URLSearchParams({ range, export: fmt });
-    if (selectedUnitId !== "all") qs.set("business_unit", selectedUnitId);
-    return `/api/v1/reports/${type}/?${qs.toString()}`;
-  }
+  const title = types.find(([key]) => key === type)?.[1] ?? "";
+  const period = type === "stock" ? "Now" : PERIODS.find(([key]) => key === range)?.[1];
+  const csv = `/api/v1/reports/${type}/?${new URLSearchParams({ range, export: "csv", business_unit: selectedUnitId })}`;
 
   return (
     <div>
       <div className={tbl.headerRow}>
-        <h1>Reports &amp; Daily PDFs</h1>
-        <select
-          aria-label="Report period"
-          value={range}
-          onChange={(e) => setRange(e.target.value)}
-          style={{ minHeight: "40px", padding: "0 0.5rem" }}
-        >
-          <option value="today">Today</option>
-          <option value="week">This Week</option>
-          <option value="month">This Month</option>
-          <option value="year">This Year</option>
-        </select>
+        <h1>Reports</h1>
+        {type !== "stock" && (
+          <div className={tbl.field}>
+            <select aria-label="Report period" value={range} onChange={(e) => setRange(e.target.value)}>
+              {PERIODS.map(([key, label]) => (
+                <option key={key} value={key}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+      </div>
+
+      <div className={styles.tabs}>
+        {types.map(([key, label]) => (
+          <button
+            key={key}
+            type="button"
+            className={styles.tab}
+            aria-pressed={type === key}
+            onClick={() => setType(key)}
+          >
+            {label}
+          </button>
+        ))}
       </div>
 
       <section className={tbl.panel}>
-        <h2>Export Business Reports (CSV &amp; PDF)</h2>
-        <div className={tbl.tableWrap}>
-          <table className={tbl.table}>
-            <thead>
-              <tr>
-                <th>Report</th>
-                <th>Exports</th>
-              </tr>
-            </thead>
-            <tbody>
-              {REPORT_TYPES.map((r) => (
-                <tr key={r.key}>
-                  <td>
-                    <strong>{r.label}</strong>
-                  </td>
-                  <td style={{ display: "flex", gap: "0.5rem" }}>
-                    <a href={buildUrl(r.key, "csv")} className={tbl.secondaryBtn} download>
-                      Download CSV
-                    </a>
-                    <a
-                      href={buildUrl(r.key, "pdf")}
-                      className={tbl.secondaryBtn}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      Download PDF
-                    </a>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        <div className={tbl.headerRow}>
+          <h2>
+            {title}: {period}
+          </h2>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: "0.5rem" }}>
+            <a className={tbl.secondaryBtn} href={csv} download>
+              Download for Excel
+            </a>
+            <button
+              type="button"
+              className={tbl.primaryBtn}
+              disabled={!report}
+              onClick={() => setPrinting(true)}
+            >
+              Print or save as PDF
+            </button>
+          </div>
         </div>
+        {error && (
+          <p role="alert" className={tbl.error}>
+            {error}
+          </p>
+        )}
+        {!report && !error && <p className={tbl.muted}>Loading...</p>}
+        {report && (
+          <div className={tbl.tableWrap}>
+            <ReportBody report={report} />
+          </div>
+        )}
       </section>
 
-      {user?.role === "owner" && (
-        <section className={tbl.panel}>
-          <h2>Daily 21:00 WAT PDF Report Archive</h2>
-          {msg && <p className={tbl.muted}>{msg}</p>}
-          {dailyReports.length === 0 ? (
-            <p className={tbl.muted}>No daily reports generated yet.</p>
-          ) : (
-            <div className={tbl.tableWrap}>
-              <table className={tbl.table}>
-                <thead>
-                  <tr>
-                    <th>Date</th>
-                    <th>Version</th>
-                    <th>Status</th>
-                    <th>Error</th>
-                    <th>Actions</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {dailyReports.map((d) => (
-                    <tr key={d.id}>
-                      <td>{d.report_date}</td>
-                      <td>v{d.version}</td>
-                      <td>
-                        <span
-                          className={
-                            d.status === "sent"
-                              ? tbl.badgeOk
-                              : d.status === "failed"
-                                ? tbl.badgeDanger
-                                : tbl.badgeWarn
-                          }
-                        >
-                          {d.status.replaceAll("_", " ")}
-                        </span>
-                      </td>
-                      <td>{d.last_error || "—"}</td>
-                      <td style={{ display: "flex", gap: "0.4rem", flexWrap: "wrap" }}>
-                        <a
-                          href={`/api/v1/reports/daily/${d.id}/pdf/`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className={tbl.secondaryBtn}
-                        >
-                          PDF
-                        </a>
-                        <button
-                          type="button"
-                          className={tbl.secondaryBtn}
-                          onClick={() => void handleResend(d.id)}
-                        >
-                          Resend
-                        </button>
-                        {d.status === "updated_needs_regen" && (
-                          <button
-                            type="button"
-                            className={tbl.primaryBtn}
-                            onClick={() => void handleRegenerate(d.id)}
-                          >
-                            Regenerate
-                          </button>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </section>
+      {printing && report && (
+        <PrintSheet onDone={() => setPrinting(false)}>
+          <h1>{title}</h1>
+          <p>
+            {unit?.name}, {String(period).toLowerCase()}. Printed{" "}
+            {new Date().toLocaleString("en-NG", { dateStyle: "long", timeStyle: "short" })}.
+          </p>
+          <ReportBody report={report} />
+        </PrintSheet>
       )}
     </div>
   );

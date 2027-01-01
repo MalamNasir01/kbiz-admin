@@ -18,6 +18,8 @@ export interface PosCatalogItem {
   min_wholesale_qty: number;
   /** Optional: catalogs cached before these were added do not have them. */
   image_url?: string;
+  category_name?: string;
+  colour?: string;
   available_qty?: number;
 }
 
@@ -73,6 +75,8 @@ export interface PosPendingSale {
   synced: boolean;
   conflict_count: number;
   print_count: number;
+  /** What the customer handed over, for the change on the receipt. Kept on this device only. */
+  cash_received_kobo?: number;
   /** Why the server would not accept this sale. It stays on the device and is sent again. */
   sync_error?: string;
 }
@@ -80,6 +84,8 @@ export interface PosPendingSale {
 export interface PosHeldLocalSale {
   id: string;
   label: string;
+  /** Sales put aside before this was added do not have it. */
+  business_unit?: string;
   created_at: string;
   items: PosPendingSaleLine[];
 }

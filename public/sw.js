@@ -1,4 +1,4 @@
-const CACHE_NAME = "kbiz-pos-shell-v2";
+const CACHE_NAME = "kbiz-pos-shell-v3";
 // Product photos, kept apart so a new app version does not throw them away
 const PHOTO_CACHE = "kbiz-pos-photos-v1";
 const PHOTO_LIMIT = 400;

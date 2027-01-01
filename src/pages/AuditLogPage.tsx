@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { apiClient } from "../api/client";
 import type { components } from "../api/schema";
+import { describeChange, THING_WORDS } from "../lib/activityWords";
 import styles from "./AdminTables.module.css";
 
 type AuditRow = components["schemas"]["AuditLog"];
@@ -22,22 +23,23 @@ export function AuditLogPage() {
   return (
     <div>
       <div className={styles.headerRow}>
-        <h1>Immutable Audit Log</h1>
+        <h1>Activity</h1>
+        <div className={styles.field}>
         <select
-          aria-label="Filter by entity type"
+          aria-label="Show only"
           value={entityFilter}
           onChange={(e) => setEntityFilter(e.target.value)}
         >
-          <option value="">All entities</option>
-          <option value="ProductVariant">Prices &amp; Variants</option>
-          <option value="StockMovement">Stock Movements</option>
-          <option value="Sale">Sales &amp; Orders</option>
+          <option value="">Everything</option>
+          <option value="ProductVariant">Prices</option>
+          <option value="StockMovement">Stock</option>
+          <option value="Sale">Sales and orders</option>
           <option value="Refund">Refunds</option>
-          <option value="User">Staff &amp; Roles</option>
-          <option value="SystemSetting">Settings</option>
-          <option value="BusinessUnit">Business Units</option>
-          <option value="OfflineStockConflict">Offline Conflicts</option>
+          <option value="User">Staff</option>
+          <option value="SystemSetting">Shop details</option>
+          <option value="OfflineStockConflict">Sold more than you had</option>
         </select>
+        </div>
       </div>
 
       <section className={styles.panel}>
@@ -45,35 +47,35 @@ export function AuditLogPage() {
           <table className={styles.table}>
             <thead>
               <tr>
-                <th>Time</th>
-                <th>Actor</th>
-                <th>Action</th>
-                <th>Entity</th>
+                <th>When</th>
+                <th>Who</th>
+                <th>What</th>
+                <th>On</th>
                 <th>Details</th>
               </tr>
             </thead>
             <tbody>
               {logs.map((row) => (
                 <tr key={row.id}>
-                  <td>{new Date(row.created_at).toLocaleString()}</td>
+                  <td>{new Date(row.created_at).toLocaleString("en-NG", { dateStyle: "medium", timeStyle: "short" })}</td>
                   <td>
-                    {row.actor_email || "System"} ({row.actor_role || "system"})
+                    {row.actor_email || "Automatic"}
                   </td>
                   <td>
-                    <strong>{row.action}</strong>
+                    <strong>{row.action.replaceAll(/[._]/g, " ").replace("variant", "size")}</strong>
                   </td>
                   <td>
-                    {row.entity_type} {row.entity_id ? `#${row.entity_id.slice(0, 8)}` : ""}
+                    {THING_WORDS[row.entity_type] ?? row.entity_type}
                   </td>
                   <td>
-                    <code>{JSON.stringify(row.after_data ?? {})}</code>
+                    {describeChange(row.after_data)}
                   </td>
                 </tr>
               ))}
               {logs.length === 0 && (
                 <tr>
                   <td colSpan={5} className={styles.muted}>
-                    No audit records match this filter.
+                    Nothing recorded yet.
                   </td>
                 </tr>
               )}

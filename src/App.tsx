@@ -3,17 +3,16 @@ import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { AuthProvider, useAuth } from "./auth/AuthContext";
 import { AdminShell } from "./components/AdminShell";
 import { AuditLogPage } from "./pages/AuditLogPage";
-import { CatalogPage } from "./pages/CatalogPage";
 import { CropsPage } from "./pages/CropsPage";
 import { DashboardHome } from "./pages/DashboardHome";
 import { ExpensesPage } from "./pages/ExpensesPage";
-import { InventoryPage } from "./pages/InventoryPage";
+import { StockPage } from "./pages/StockPage";
 import { LoginPage } from "./pages/LoginPage";
 import { OrdersPage } from "./pages/OrdersPage";
+import { PaintsPage } from "./pages/PaintsPage";
 import { PoultryPage } from "./pages/PoultryPage";
-import { PurchasingPage } from "./pages/PurchasingPage";
 import { ReportsPage } from "./pages/ReportsPage";
-import { SettingsPage } from "./pages/SettingsPage";
+import { ShopDetailsPage } from "./pages/ShopDetailsPage";
 import { StaffPage } from "./pages/StaffPage";
 
 const PosApp = lazy(() => import("./pos/PosApp"));
@@ -54,6 +53,18 @@ function AdminRoute({ children }: { children: React.ReactNode }) {
   );
 }
 
+/** Farm pages belong to their own business: switching back to paint leaves them. */
+function FarmPage({
+  flag,
+  children,
+}: {
+  flag: "enable_poultry" | "enable_crops";
+  children: React.ReactNode;
+}) {
+  const { unit } = useAuth();
+  return unit?.[flag] ? <>{children}</> : <Navigate to="/" replace />;
+}
+
 export function App() {
   return (
     <AuthProvider>
@@ -79,18 +90,18 @@ export function App() {
             }
           />
           <Route
-            path="/catalog"
+            path="/products"
             element={
               <AdminRoute>
-                <CatalogPage />
+                <PaintsPage />
               </AdminRoute>
             }
           />
           <Route
-            path="/inventory"
+            path="/stock"
             element={
               <AdminRoute>
-                <InventoryPage />
+                <StockPage />
               </AdminRoute>
             }
           />
@@ -103,18 +114,12 @@ export function App() {
             }
           />
           <Route
-            path="/purchasing"
-            element={
-              <AdminRoute>
-                <PurchasingPage />
-              </AdminRoute>
-            }
-          />
-          <Route
             path="/poultry"
             element={
               <AdminRoute>
-                <PoultryPage />
+                <FarmPage flag="enable_poultry">
+                  <PoultryPage />
+                </FarmPage>
               </AdminRoute>
             }
           />
@@ -122,7 +127,9 @@ export function App() {
             path="/crops"
             element={
               <AdminRoute>
-                <CropsPage />
+                <FarmPage flag="enable_crops">
+                  <CropsPage />
+                </FarmPage>
               </AdminRoute>
             }
           />
@@ -151,10 +158,10 @@ export function App() {
             }
           />
           <Route
-            path="/settings"
+            path="/shop"
             element={
               <AdminRoute>
-                <SettingsPage />
+                <ShopDetailsPage />
               </AdminRoute>
             }
           />
@@ -166,6 +173,8 @@ export function App() {
               </AdminRoute>
             }
           />
+          <Route path="/catalog" element={<Navigate to="/products" replace />} />
+          <Route path="/inventory" element={<Navigate to="/stock" replace />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </BrowserRouter>

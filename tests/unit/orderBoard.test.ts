@@ -2,14 +2,14 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { apiClient } from "../../src/api/client";
 import { loadOrderBoard } from "../../src/lib/orderBoard";
 
-type Query = { status: string; page: number; page_size: number; business_unit?: string };
+type Query = { status?: string; channel?: string; page: number; page_size: number; business_unit?: string };
 
 function serve(totals: Record<string, number>) {
   const asked: Query[] = [];
   const answer = (_path: string, init: { params: { query: Query } }) => {
     const q = init.params.query;
     asked.push(q);
-    const count = totals[q.status] ?? 0;
+    const count = totals[q.status ?? "counter"] ?? 0;
     const start = (q.page - 1) * q.page_size;
     const size = Math.max(0, Math.min(q.page_size, count - start));
     const results = Array.from({ length: size }, (_, i) => ({
@@ -41,6 +41,16 @@ describe("loadOrderBoard", () => {
     const asked = serve({});
     await loadOrderBoard("unit-1");
     expect(asked.every((q) => q.business_unit === "unit-1")).toBe(true);
+  });
+
+  it("keeps counter sales in their own list", async () => {
+    const asked = serve({ delivered: 3, counter: 40 });
+    const board = await loadOrderBoard("all");
+    expect(board?.results).toHaveLength(3);
+    expect(board?.counter).toHaveLength(25);
+    expect(asked.find((q) => q.status === "delivered")?.channel).toBe("website");
+    // A waiting order must show wherever it came from
+    expect(asked.find((q) => q.status === "new")?.channel).toBeUndefined();
   });
 
   it("reports a failed load instead of an empty board", async () => {

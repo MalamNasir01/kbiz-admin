@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useState, type FormEvent, type KeyboardEvent } from "react";
 import { Link } from "react-router-dom";
 import { apiClient, ensureCsrfCookie } from "../api/client";
+import { Modal } from "../components/Modal";
+import { PrintSheet } from "../components/PrintSheet";
 import { ProductPicture } from "../components/ProductPicture";
 import { formatNairaFromKobo, nairaToKobo } from "../lib/money";
+import { addOne, firstUnit, likelyCash, setQty } from "./cart";
 import {
   getPosDb,
   rememberShift,
@@ -17,6 +20,7 @@ import {
   type PosPendingSale,
   type PosPendingSaleLine,
 } from "./db";
+import { Receipt } from "./Receipt";
 import { bootstrapPosOnline, syncPendingPosSales } from "./sync";
 import styles from "./PosApp.module.css";
 
@@ -25,7 +29,7 @@ type PayMethod = "cash" | "bank_transfer" | "card_terminal";
 function StockLeft({ left }: { left: number | null }) {
   if (left === null) return null;
   return (
-    <span className={left > 0 ? styles.tileMeta : styles.tileNone}>
+    <span className={left > 0 ? styles.left : styles.none}>
       {left > 0 ? `${left.toLocaleString("en-NG")} left` : "None left"}
     </span>
   );
@@ -47,7 +51,12 @@ export default function PosApp() {
   const [openingCashInput, setOpeningCashInput] = useState("0");
   const [countedCashInput, setCountedCashInput] = useState("");
   const [receiptSale, setReceiptSale] = useState<PosPendingSale | null>(null);
-  const [receiptWidth, setReceiptWidth] = useState<"58" | "80">("80");
+  const [category, setCategory] = useState("");
+  const [cashInput, setCashInput] = useState("");
+  const [open, setOpen] = useState<"" | "pay" | "shift" | "past">("");
+  const [saleOpen, setSaleOpen] = useState(false); // Small screens show the sale over the paints
+  const [printing, setPrinting] = useState(false);
+  const [saving, setSaving] = useState(false);
   const [statusMsg, setStatusMsg] = useState("");
 
   const loadFromIdb = useCallback(async () => {
@@ -61,8 +70,7 @@ export default function PosApp() {
       setMeta(cachedMeta);
       setSelectedUnitId((prev) => {
         if (prev) return prev;
-        const withShift = cachedMeta.units.find((u) => cachedMeta.open_shifts?.[u.id]);
-        return (withShift ?? cachedMeta.units[0])?.id ?? "";
+        return firstUnit(cachedMeta.units, cachedMeta.open_shifts);
       });
     }
     setCatalog(cachedCatalog);
@@ -77,10 +85,8 @@ export default function PosApp() {
       // The server has now taken these sales off stock, so refresh the counts on the tiles
       await bootstrapPosOnline();
       setStatusMsg(
-        `Synced ${res.syncedCount} sale(s)` +
-          (res.conflictCount > 0
-            ? ` (${res.conflictCount} stock conflict(s) flagged for manager review).`
-            : "."),
+        (res.syncedCount === 1 ? "Sale sent." : `${res.syncedCount} sales sent.`) +
+          (res.conflictCount > 0 ? " More was sold than the stock shows, so please tell a manager." : ""),
       );
     } else if (res.rejectedCount > 0) {
       setStatusMsg("Saved on this device only.");
@@ -121,82 +127,46 @@ export default function PosApp() {
   const currentUnit = meta?.units.find((u) => u.id === selectedUnitId) ?? meta?.units[0];
   // Kept on the device and refreshed from the server, so reloading the page does not lose it
   const activeShiftId = meta?.open_shifts?.[selectedUnitId] ?? null;
-  const filteredCatalog = catalog.filter((item) => {
-    if (selectedUnitId && item.business_unit !== selectedUnitId) return false;
-    if (!search.trim()) return true;
-    const q = search.trim().toLowerCase();
-    return (
-      item.product_name.toLowerCase().includes(q) ||
-      item.sku.toLowerCase().includes(q) ||
-      (item.barcode ?? "").toLowerCase().includes(q)
+  const shopItems = catalog.filter((item) => item.business_unit === selectedUnitId);
+  const categories = [...new Set(shopItems.map((i) => i.category_name ?? "").filter(Boolean))].sort();
+  const wanted = search.trim().toLowerCase();
+  const shownItems = shopItems
+    .filter((item) => {
+      // A search looks everywhere, so a chosen category cannot hide what was typed
+      if (!wanted) return !category || item.category_name === category;
+      return [item.product_name, item.size_label, item.colour, item.sku, item.barcode]
+        .join(" ")
+        .toLowerCase()
+        .includes(wanted);
+    })
+    .sort(
+      (a, b) =>
+        a.product_name.localeCompare(b.product_name) || a.retail_price_kobo - b.retail_price_kobo,
     );
-  });
-
-  function addVariantToCart(item: PosCatalogItem) {
-    setCart((prev) => {
-      const existing = prev.find((l) => l.variant_id === item.id);
-      const nextQty = existing ? existing.qty + 1 : 1;
-      const isWs = existing?.force_wholesale || nextQty >= item.min_wholesale_qty;
-      const unitPrice = isWs ? item.wholesale_price_kobo : item.retail_price_kobo;
-      const updatedLine: PosPendingSaleLine = {
-        variant_id: item.id,
-        sku: item.sku,
-        product_name: item.product_name,
-        size_label: item.size_label,
-        qty: nextQty,
-        unit_price_kobo: unitPrice,
-        force_wholesale: existing?.force_wholesale ?? false,
-        line_total_kobo: unitPrice * nextQty,
-      };
-      if (existing) {
-        return prev.map((l) => (l.variant_id === item.id ? updatedLine : l));
-      }
-      return [...prev, updatedLine];
-    });
-  }
 
   function handleSearchKeyDown(e: KeyboardEvent<HTMLInputElement>) {
-    if (e.key === "Enter" && search.trim()) {
-      const q = search.trim().toLowerCase();
-      const exact = catalog.find(
-        (i) => (i.barcode && i.barcode.toLowerCase() === q) || i.sku.toLowerCase() === q,
-      );
-      if (exact) {
-        e.preventDefault();
-        addVariantToCart(exact);
-        setSearch("");
-      }
+    if (e.key !== "Enter" || !wanted) return;
+    e.preventDefault();
+    // A barcode scanner types the code and then presses Enter
+    const exact =
+      shopItems.find((i) => i.barcode?.toLowerCase() === wanted || i.sku.toLowerCase() === wanted) ??
+      (shownItems.length === 1 ? shownItems[0] : undefined);
+    if (exact) {
+      setCart((prev) => addOne(prev, exact));
+      setSearch("");
     }
   }
 
-  function adjustLineQty(variantId: string, delta: number) {
+  function changeQty(line: PosPendingSaleLine, qty: number) {
+    const item = catalog.find((c) => c.id === line.variant_id);
     setCart((prev) =>
-      prev
-        .map((line) => {
-          if (line.variant_id !== variantId) return line;
-          const nextQty = line.qty + delta;
-          if (nextQty <= 0) return null;
-          const item = catalog.find((c) => c.id === variantId);
-          const isWs =
-            line.force_wholesale || (item ? nextQty >= item.min_wholesale_qty : false);
-          const unitPrice = item
-            ? isWs
-              ? item.wholesale_price_kobo
-              : item.retail_price_kobo
-            : line.unit_price_kobo;
-          return {
-            ...line,
-            qty: nextQty,
-            unit_price_kobo: unitPrice,
-            line_total_kobo: unitPrice * nextQty,
-          };
-        })
-        .filter((x): x is PosPendingSaleLine => x !== null),
+      item ? setQty(prev, item, qty) : prev.filter((l) => l.variant_id !== line.variant_id),
     );
   }
 
+  const itemCount = cart.reduce((sum, l) => sum + l.qty, 0);
   const subtotalKobo = cart.reduce((sum, l) => sum + l.line_total_kobo, 0);
-  const rawDiscountKobo = nairaToKobo(discountInput);
+  const rawDiscountKobo = Math.max(0, nairaToKobo(discountInput));
   const maxDiscountKobo = currentUnit
     ? Math.round((subtotalKobo * currentUnit.max_discount_bps) / 10000)
     : 0;
@@ -207,22 +177,33 @@ export default function PosApp() {
       ? Math.round((taxableKobo * meta.tax_rate_bps) / 10000)
       : 0;
   const totalKobo = taxableKobo + taxKobo;
+  const cashKobo = cashInput.trim() ? nairaToKobo(cashInput) : totalKobo;
+  const cashShort = payMethod === "cash" && cashKobo < totalKobo;
+
+  function clearSale() {
+    setCart([]);
+    setDiscountInput("");
+    setCashInput("");
+    setPayMethod("cash");
+    setSaleOpen(false);
+  }
 
   async function handleHoldSale() {
     if (cart.length === 0) return;
     const db = await getPosDb();
-    const held: PosHeldLocalSale = {
+    await db.put("held_sales", {
       id: crypto.randomUUID(),
-      label: `Held (${cart.length} items)`,
+      label: `${cart[0].product_name}${cart.length > 1 ? ` + ${cart.length - 1} more` : ""}`,
+      business_unit: selectedUnitId,
       created_at: new Date().toISOString(),
       items: cart,
-    };
-    await db.put("held_sales", held);
-    setCart([]);
+    });
+    clearSale();
     await loadFromIdb();
   }
 
   async function handleRecallHeld(held: PosHeldLocalSale) {
+    if (cart.length > 0) await handleHoldSale(); // Never lose the sale already on the screen
     setCart(held.items);
     const db = await getPosDb();
     await db.delete("held_sales", held.id);
@@ -231,35 +212,42 @@ export default function PosApp() {
 
   async function handleCompleteSale(e: FormEvent) {
     e.preventDefault();
-    if (cart.length === 0 || !selectedUnitId || discountExceedsLimit) return;
-    const { deviceCode, receiptNumber } = await nextOfflineReceiptNumber();
-    const sale: PosPendingSale = {
-      client_uuid: crypto.randomUUID(),
-      business_unit: selectedUnitId,
-      order_number: receiptNumber,
-      device_code: deviceCode,
-      shift_id: activeShiftId,
-      payment_method: payMethod,
-      discount_kobo: rawDiscountKobo,
-      subtotal_kobo: subtotalKobo,
-      tax_kobo: taxKobo,
-      total_kobo: totalKobo,
-      customer_name: "Walk-in Customer",
-      items: cart,
-      offline_occurred_at: new Date().toISOString(),
-      synced: false,
-      conflict_count: 0,
-      print_count: 0,
-    };
-    await queuePosSale(sale);
-    setCart([]);
-    setDiscountInput("");
-    setReceiptSale(sale);
-    setStatusMsg(online ? `Sale ${receiptNumber} completed — syncing...` : `Saved offline as ${receiptNumber}.`);
-    await loadFromIdb();
-    if (online) {
-      await triggerSync();
+    if (saving || cart.length === 0 || !selectedUnitId || discountExceedsLimit || cashShort) return;
+    setSaving(true); // A second tap must not make a second sale
+    try {
+      const { deviceCode, receiptNumber } = await nextOfflineReceiptNumber();
+      const sale: PosPendingSale = {
+        client_uuid: crypto.randomUUID(),
+        business_unit: selectedUnitId,
+        order_number: receiptNumber,
+        device_code: deviceCode,
+        shift_id: activeShiftId,
+        payment_method: payMethod,
+        discount_kobo: rawDiscountKobo,
+        subtotal_kobo: subtotalKobo,
+        tax_kobo: taxKobo,
+        total_kobo: totalKobo,
+        customer_name: "Walk-in Customer",
+        items: cart,
+        offline_occurred_at: new Date().toISOString(),
+        synced: false,
+        conflict_count: 0,
+        print_count: 0,
+        cash_received_kobo: payMethod === "cash" ? cashKobo : undefined,
+      };
+      await queuePosSale(sale);
+      clearSale();
+      setOpen("");
+      setReceiptSale(sale);
+      setStatusMsg(online ? "" : "Sale saved on this device. It will be sent when the internet is back.");
+      await loadFromIdb();
+    } catch {
+      setStatusMsg("The sale could not be saved on this device. Please try again.");
+      return;
+    } finally {
+      setSaving(false);
     }
+    if (online) await triggerSync();
   }
 
   async function handleOpenShift() {
@@ -273,7 +261,8 @@ export default function PosApp() {
     });
     if (data) {
       await rememberShift(selectedUnitId, data.id);
-      setStatusMsg("Shift opened.");
+      setOpen("");
+      setStatusMsg("Your shift is open.");
     } else if (response.status === 400 && (await bootstrapPosOnline())) {
       setStatusMsg("You already had a shift open here, so it has been brought back.");
     } else {
@@ -284,6 +273,7 @@ export default function PosApp() {
 
   async function handleCloseShift() {
     if (!online || !activeShiftId) return;
+    setOpen("");
     // The server counts the cash, so it needs every sale from this shift first
     await triggerSync();
     const unsent = (await listPendingSales()).filter(
@@ -305,8 +295,9 @@ export default function PosApp() {
       await rememberShift(selectedUnitId, null);
       await loadFromIdb();
       setCountedCashInput("");
+      setOpen("");
       setStatusMsg(
-        `Shift closed. Expected: ${formatNairaFromKobo(data.expected_cash_kobo)}, Difference: ${formatNairaFromKobo(data.difference_kobo ?? 0)}.` +
+        `Shift closed. Cash expected: ${formatNairaFromKobo(data.expected_cash_kobo)}. Difference: ${formatNairaFromKobo(data.difference_kobo ?? 0)}.` +
           (unsent.length > 0 ? ` ${unsent.length} sale(s) not accepted are not in this count.` : ""),
       );
     } else {
@@ -317,62 +308,72 @@ export default function PosApp() {
   async function handlePrintReceipt(sale: PosPendingSale) {
     const nextPrintCount = await incrementLocalPrintCount(sale.client_uuid);
     setReceiptSale({ ...sale, print_count: nextPrintCount });
-    setTimeout(() => window.print(), 50);
+    setPrinting(true);
   }
 
   const waitingCount = pendingSales.filter((s) => !s.synced).length;
   const rejectedSales = pendingSales.filter((s) => !s.synced && s.sync_error);
+  const held = heldSales.filter((h) => !h.business_unit || h.business_unit === selectedUnitId);
+  const pastSales = pendingSales.filter((s) => s.business_unit === selectedUnitId).slice(0, 20);
 
   return (
-    <div className={styles.posLayout}>
-      <header className={`${styles.posBar} ${styles.noPrint}`}>
-        <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", flexWrap: "wrap" }}>
-          <strong>{meta?.business_name ?? "Kwargana POS"}</strong>
-          <span className={online ? styles.statusOnline : styles.statusOffline}>
-            {online ? "Online" : "Offline Mode"}
-          </span>
-          <span>Pending sync: {waitingCount}</span>
-          <span>
-            Last sync: {meta?.last_sync_at ? new Date(meta.last_sync_at).toLocaleTimeString() : "Never"}
-          </span>
-        </div>
-
-        <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", flexWrap: "wrap" }}>
-          {meta && meta.units.length > 1 && (
-            <select
-              aria-label="POS Business Unit"
-              value={selectedUnitId}
-              onChange={(e) => setSelectedUnitId(e.target.value)}
-            >
-              {meta.units.map((u) => (
-                <option key={u.id} value={u.id}>
-                  {u.name}
-                </option>
-              ))}
-            </select>
-          )}
+    <div className={styles.pos}>
+      <header className={styles.bar}>
+        <strong className={styles.shop}>{currentUnit?.name ?? "Kwargana POS"}</strong>
+        <span className={online ? styles.online : styles.offline}>{online ? "Online" : "Offline"}</span>
+        {waitingCount > 0 && (
           <button
             type="button"
-            className={styles.secondaryBtn}
+            className={styles.barBtn}
             disabled={!online}
             onClick={() => void triggerSync()}
           >
-            Sync Now
+            {waitingCount} to send
           </button>
-          <Link to="/" style={{ color: "#fff" }}>
-            Admin
-          </Link>
-        </div>
+        )}
+        <span className={styles.gap} />
+        {meta && meta.units.length > 1 && (
+          <select
+            aria-label="Business"
+            className={styles.barBtn}
+            value={selectedUnitId}
+            disabled={cart.length > 0}
+            title={cart.length > 0 ? "Finish or hold this sale first" : undefined}
+            onChange={(e) => {
+              setSelectedUnitId(e.target.value);
+              setCategory("");
+              setSearch("");
+            }}
+          >
+            {meta.units.map((u) => (
+              <option key={u.id} value={u.id}>
+                {u.name}
+              </option>
+            ))}
+          </select>
+        )}
+        <button type="button" className={styles.barBtn} onClick={() => setOpen("past")}>
+          Past sales
+        </button>
+        <button type="button" className={styles.barBtn} onClick={() => setOpen("shift")}>
+          {activeShiftId ? "Close shift" : "Open shift"}
+        </button>
+        <Link to="/" className={styles.barBtn}>
+          Admin
+        </Link>
       </header>
 
       {statusMsg && (
-        <div role="status" className={styles.noPrint} style={{ padding: "0.5rem 1rem", background: "var(--color-secondary-soft)" }}>
-          {statusMsg}
+        <div role="status" className={styles.status}>
+          <span>{statusMsg}</span>
+          <button type="button" aria-label="Hide message" onClick={() => setStatusMsg("")}>
+            ×
+          </button>
         </div>
       )}
 
       {rejectedSales.length > 0 && (
-        <div role="alert" className={`${styles.noPrint} ${styles.rejected}`}>
+        <div role="alert" className={styles.rejected}>
           <strong>
             {rejectedSales.length === 1
               ? "1 sale was not accepted."
@@ -386,238 +387,398 @@ export default function PosApp() {
               </li>
             ))}
           </ul>
-          Nothing is lost. Once the problem is fixed, press Sync Now.
+          Nothing is lost. Once the problem is fixed, press “{waitingCount} to send” at the top.
         </div>
       )}
 
-      {/* Shift quick bar */}
-      <section className={styles.noPrint} style={{ padding: "0.5rem 1rem", display: "flex", gap: "0.75rem", flexWrap: "wrap", alignItems: "center", background: "var(--color-surface)", borderBottom: "1px solid var(--color-border)" }}>
-        {!activeShiftId ? (
-          <>
-            <label htmlFor="pos-open-cash">Opening Cash (₦):</label>
-            <input
-              id="pos-open-cash"
-              style={{ width: "110px", minHeight: "36px" }}
-              value={openingCashInput}
-              onChange={(e) => setOpeningCashInput(e.target.value)}
-            />
-            <button type="button" className={styles.secondaryBtn} disabled={!online} onClick={() => void handleOpenShift()}>
-              Open Shift
-            </button>
-          </>
-        ) : (
-          <>
-            <span>Shift Open</span>
-            <label htmlFor="pos-close-cash">Counted Cash (₦):</label>
-            <input
-              id="pos-close-cash"
-              style={{ width: "110px", minHeight: "36px" }}
-              value={countedCashInput}
-              onChange={(e) => setCountedCashInput(e.target.value)}
-            />
-            <button type="button" className={styles.secondaryBtn} disabled={!online} onClick={() => void handleCloseShift()}>
-              Close Shift
-            </button>
-          </>
-        )}
-      </section>
-
-      <div className={`${styles.posGrid} ${styles.noPrint}`}>
-        <section className={styles.catalogPane}>
+      <div className={styles.work}>
+        <section className={styles.items} aria-label="Things to sell">
           <input
-            aria-label="Search product or scan barcode"
-            className={styles.searchInput}
-            placeholder="Search by name, SKU, or scan barcode + Enter..."
+            type="search"
+            aria-label="Search or scan a barcode"
+            className={styles.search}
+            placeholder="Search or scan a barcode"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             onKeyDown={handleSearchKeyDown}
           />
-          <div className={styles.tileGrid}>
-            {filteredCatalog.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                className={styles.productTile}
-                onClick={() => addVariantToCart(item)}
-              >
-                <ProductPicture
-                  className={styles.tilePicture}
-                  product={{
-                    name: item.product_name,
-                    unit: meta?.units.find((u) => u.id === item.business_unit)?.name,
-                    imageUrl: item.image_url,
+          {categories.length > 1 && (
+            <div className={styles.chips}>
+              {["", ...categories].map((c) => (
+                <button
+                  key={c || "all"}
+                  type="button"
+                  className={styles.chip}
+                  aria-pressed={category === c}
+                  onClick={() => {
+                    setCategory(c);
+                    setSearch("");
                   }}
-                />
-                <span className={styles.tileBody}>
-                  <strong>{item.product_name}</strong>
-                  <span className={styles.tileMeta}>{item.size_label || item.sku}</span>
-                  <strong className={styles.tilePrice}>
-                    {formatNairaFromKobo(item.retail_price_kobo)}
-                  </strong>
-                  <StockLeft left={stockLeft(item, pendingSales)} />
-                </span>
-              </button>
-            ))}
+                >
+                  {c || "All"}
+                </button>
+              ))}
+            </div>
+          )}
+          {held.length > 0 && (
+            <div className={styles.held}>
+              <strong>On hold:</strong>
+              {held.map((h) => (
+                <button
+                  key={h.id}
+                  type="button"
+                  className={styles.chip}
+                  onClick={() => void handleRecallHeld(h)}
+                >
+                  {h.label}
+                </button>
+              ))}
+            </div>
+          )}
+
+          <div className={styles.tiles}>
+            {shownItems.map((item) => {
+              const inSale = cart.find((l) => l.variant_id === item.id)?.qty;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  className={styles.tile}
+                  data-picked={inSale ? true : undefined}
+                  onClick={() => setCart((prev) => addOne(prev, item))}
+                >
+                  <ProductPicture
+                    className={styles.picture}
+                    product={{
+                      name: item.product_name,
+                      category: item.category_name,
+                      colour: item.colour,
+                      unit: currentUnit?.name,
+                      imageUrl: item.image_url,
+                    }}
+                  />
+                  {inSale && <span className={styles.count}>{inSale}</span>}
+                  <span className={styles.tileBody}>
+                    <strong>{item.product_name}</strong>
+                    <span className={styles.size}>{item.size_label}</span>
+                    <span className={styles.price}>{formatNairaFromKobo(item.retail_price_kobo)}</span>
+                    <StockLeft left={stockLeft(item, pendingSales)} />
+                  </span>
+                </button>
+              );
+            })}
           </div>
-          {filteredCatalog.length === 0 && (
-            <p className={styles.noProducts}>
-              {search.trim() ? `Nothing matches “${search.trim()}”.` : "This shop has no products yet."}
+          {shownItems.length === 0 && (
+            <p className={styles.nothing}>
+              {wanted
+                ? `Nothing matches “${search.trim()}”.`
+                : meta
+                  ? "Nothing to sell here yet. Add it in the admin first."
+                  : "Loading..."}
             </p>
           )}
-
-          {heldSales.length > 0 && (
-            <div>
-              <h3>Held Sales</h3>
-              <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
-                {heldSales.map((h) => (
-                  <button
-                    key={h.id}
-                    type="button"
-                    className={styles.secondaryBtn}
-                    onClick={() => void handleRecallHeld(h)}
-                  >
-                    Recall {h.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
         </section>
 
-        <form className={styles.cartPane} onSubmit={handleCompleteSale}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-            <h2 style={{ margin: 0 }}>Current Sale</h2>
-            <button type="button" className={styles.secondaryBtn} onClick={() => void handleHoldSale()}>
-              Hold Sale
+        <section className={styles.sale} data-open={saleOpen || undefined} aria-label="This sale">
+          <header className={styles.saleHead}>
+            <h1>This sale</h1>
+            {cart.length > 0 && (
+              <>
+                <button type="button" className={styles.plain} onClick={() => void handleHoldSale()}>
+                  Hold
+                </button>
+                <button type="button" className={styles.plain} onClick={clearSale}>
+                  Clear
+                </button>
+              </>
+            )}
+            <button
+              type="button"
+              className={`${styles.plain} ${styles.back}`}
+              onClick={() => setSaleOpen(false)}
+            >
+              Add more
             </button>
-          </div>
+          </header>
 
           {cart.length === 0 ? (
-            <div className={styles.emptySale}>
+            <div className={styles.empty}>
               <img src="/images/pos/empty-sale.svg" alt="" width={600} height={440} />
-              <p>Tap a product or scan a barcode to begin.</p>
+              <p>Tap what the customer wants. The total adds up here.</p>
             </div>
           ) : (
-            cart.map((line) => (
-              <div key={line.variant_id} className={styles.cartLine}>
-                <div>
-                  <strong>{line.product_name}</strong> ({line.size_label || line.sku})
-                  <div style={{ fontSize: "0.85rem", color: "var(--color-ink-muted)" }}>
-                    {formatNairaFromKobo(line.unit_price_kobo)} × {line.qty}
-                  </div>
-                </div>
-                <div style={{ display: "flex", gap: "0.35rem", alignItems: "center" }}>
-                  <button
-                    type="button"
-                    className={styles.qtyBtn}
-                    onClick={() => adjustLineQty(line.variant_id, -1)}
-                  >
-                    −
-                  </button>
-                  <span>{line.qty}</span>
-                  <button
-                    type="button"
-                    className={styles.qtyBtn}
-                    onClick={() => adjustLineQty(line.variant_id, 1)}
-                  >
-                    +
-                  </button>
-                </div>
-              </div>
-            ))
+            <ul className={styles.lines}>
+              {cart.map((line) => {
+                const name = `${line.product_name} ${line.size_label}`.trim();
+                return (
+                  <li key={line.variant_id}>
+                    <div className={styles.lineName}>
+                      <strong>{name}</strong>
+                      <span>{formatNairaFromKobo(line.unit_price_kobo)} each</span>
+                    </div>
+                    <div className={styles.qty}>
+                      <button
+                        type="button"
+                        aria-label={`One less ${name}`}
+                        onClick={() => changeQty(line, line.qty - 1)}
+                      >
+                        −
+                      </button>
+                      <QtyBox
+                        label={`How many ${name}`}
+                        qty={line.qty}
+                        onChange={(n) => changeQty(line, n)}
+                      />
+                      <button
+                        type="button"
+                        aria-label={`One more ${name}`}
+                        onClick={() => changeQty(line, line.qty + 1)}
+                      >
+                        +
+                      </button>
+                    </div>
+                    <strong className={styles.lineTotal}>
+                      {formatNairaFromKobo(line.line_total_kobo)}
+                    </strong>
+                  </li>
+                );
+              })}
+            </ul>
           )}
 
-          <div style={{ display: "grid", gap: "0.6rem", marginTop: "auto" }}>
-            <label>
-              Discount (₦) — max {formatNairaFromKobo(maxDiscountKobo)}:
-              <input
-                style={{ width: "100%", minHeight: "40px", marginTop: "4px" }}
-                placeholder="0"
-                value={discountInput}
-                onChange={(e) => setDiscountInput(e.target.value)}
-              />
-            </label>
-            {discountExceedsLimit && (
-              <div role="alert" style={{ color: "var(--color-danger)", fontSize: "0.88rem" }}>
-                Discount exceeds cashier limit ({formatNairaFromKobo(maxDiscountKobo)}).
-              </div>
-            )}
-
-            <label>
-              Payment method:
-              <select
-                style={{ width: "100%", minHeight: "44px", marginTop: "4px" }}
-                value={payMethod}
-                onChange={(e) => setPayMethod(e.target.value as PayMethod)}
-              >
-                <option value="cash">Cash</option>
-                <option value="bank_transfer">Bank transfer</option>
-                <option value="card_terminal">Card terminal</option>
-              </select>
-            </label>
-
-            <div style={{ fontSize: "1.15rem", fontWeight: 700, display: "flex", justifyContent: "space-between" }}>
+          <footer className={styles.saleFoot}>
+            <div className={styles.total}>
               <span>Total</span>
-              <span>{formatNairaFromKobo(totalKobo)}</span>
+              <span data-testid="sale-total">{formatNairaFromKobo(totalKobo)}</span>
             </div>
-
             <button
-              type="submit"
-              className={styles.payBtn}
-              disabled={cart.length === 0 || discountExceedsLimit}
+              type="button"
+              className={styles.pay}
+              disabled={cart.length === 0}
+              onClick={() => setOpen("pay")}
             >
-              Complete Sale ({formatNairaFromKobo(totalKobo)})
+              Take payment
             </button>
-          </div>
-        </form>
+          </footer>
+        </section>
       </div>
 
-      {/* Thermal receipt preview & print (58mm / 80mm) */}
-      {receiptSale && (
-        <section style={{ padding: "1rem" }}>
-          <div className={styles.noPrint} style={{ display: "flex", gap: "0.5rem", justifyContent: "center", marginBottom: "0.75rem" }}>
-            <button type="button" className={styles.secondaryBtn} onClick={() => setReceiptWidth("58")}>
-              58mm
-            </button>
-            <button type="button" className={styles.secondaryBtn} onClick={() => setReceiptWidth("80")}>
-              80mm
-            </button>
-            <button type="button" className={styles.secondaryBtn} onClick={() => void handlePrintReceipt(receiptSale)}>
-              Print Receipt {receiptSale.print_count > 0 ? "(Copy)" : ""}
-            </button>
-            <button type="button" className={styles.secondaryBtn} onClick={() => setReceiptSale(null)}>
-              Close
-            </button>
-          </div>
+      {cart.length > 0 && (
+        <button type="button" className={styles.peek} onClick={() => setSaleOpen(true)}>
+          <span>{itemCount} in this sale</span>
+          <span>{formatNairaFromKobo(totalKobo)} ›</span>
+        </button>
+      )}
 
-          <div className={`${styles.receiptBox} ${receiptWidth === "58" ? styles.receipt58 : styles.receipt80}`}>
-            <div style={{ textAlign: "center" }}>
-              <strong>{meta?.business_name ?? "Kwargana Biz Enterprise"}</strong>
-              <div>{meta?.physical_address}</div>
-              <div>{meta?.contact_phone}</div>
+      {open === "pay" && (
+        <Modal title="Take payment" onClose={() => setOpen("")}>
+          <form className={styles.payForm} onSubmit={handleCompleteSale}>
+            <div className={styles.due}>{formatNairaFromKobo(totalKobo)}</div>
+            <div className={styles.methods}>
+              {(
+                [
+                  ["cash", "Cash"],
+                  ["bank_transfer", "Transfer"],
+                  ["card_terminal", "Card"],
+                ] as const
+              ).map(([key, label]) => (
+                <button
+                  key={key}
+                  type="button"
+                  aria-pressed={payMethod === key}
+                  onClick={() => setPayMethod(key)}
+                >
+                  {label}
+                </button>
+              ))}
             </div>
-            {receiptSale.print_count > 1 && <div className={styles.copyStamp}>*** COPY ***</div>}
-            <hr />
-            <div>Receipt: {receiptSale.order_number}</div>
-            <div>Date: {new Date(receiptSale.offline_occurred_at).toLocaleString()}</div>
-            <div>Payment: {receiptSale.payment_method.replace("_", " ").toUpperCase()}</div>
-            <hr />
-            {receiptSale.items.map((l) => (
-              <div key={l.variant_id} style={{ display: "flex", justifyContent: "space-between" }}>
-                <span>
-                  {l.qty}x {l.product_name}
-                </span>
-                <span>{formatNairaFromKobo(l.line_total_kobo)}</span>
-              </div>
+            {payMethod === "cash" && (
+              <>
+                <label className={styles.label}>
+                  Cash received (₦)
+                  <input
+                    inputMode="decimal"
+                    placeholder={String(totalKobo / 100)}
+                    value={cashInput}
+                    onChange={(e) => setCashInput(e.target.value)}
+                  />
+                </label>
+                <div className={styles.chips}>
+                  {likelyCash(totalKobo).map((kobo, i) => (
+                    <button
+                      key={kobo}
+                      type="button"
+                      className={styles.chip}
+                      aria-pressed={cashKobo === kobo}
+                      onClick={() => setCashInput(String(kobo / 100))}
+                    >
+                      {i === 0 ? "Exact" : formatNairaFromKobo(kobo).replace(".00", "")}
+                    </button>
+                  ))}
+                </div>
+                <div className={cashShort ? styles.short : styles.change}>
+                  <span>{cashShort ? "Still to pay" : "Change to give"}</span>
+                  <strong>{formatNairaFromKobo(Math.abs(cashKobo - totalKobo))}</strong>
+                </div>
+              </>
+            )}
+            {maxDiscountKobo > 0 && (
+              <label className={styles.label}>
+                Discount (₦), up to {formatNairaFromKobo(maxDiscountKobo)}
+                <input
+                  inputMode="decimal"
+                  placeholder="0"
+                  value={discountInput}
+                  onChange={(e) => setDiscountInput(e.target.value)}
+                />
+              </label>
+            )}
+            {discountExceedsLimit && (
+              <p role="alert" className={styles.alert}>
+                That discount is too big. The most you can give is {formatNairaFromKobo(maxDiscountKobo)}.
+              </p>
+            )}
+            <button
+              type="submit"
+              className={styles.pay}
+              disabled={saving || discountExceedsLimit || cashShort}
+            >
+              {saving ? "Saving..." : "Complete sale"}
+            </button>
+          </form>
+        </Modal>
+      )}
+
+      {open === "shift" && (
+        <Modal title={activeShiftId ? "Close your shift" : "Open your shift"} onClose={() => setOpen("")}>
+          <form
+            className={styles.payForm}
+            onSubmit={(e) => {
+              e.preventDefault();
+              void (activeShiftId ? handleCloseShift() : handleOpenShift());
+            }}
+          >
+            {activeShiftId ? (
+              <label className={styles.label}>
+                Count the cash in the drawer (₦)
+                <input
+                  key="close"
+                  required
+                  inputMode="decimal"
+                  value={countedCashInput}
+                  onChange={(e) => setCountedCashInput(e.target.value)}
+                />
+              </label>
+            ) : (
+              <label className={styles.label}>
+                Cash in the drawer now (₦)
+                <input
+                  key="open"
+                  required
+                  inputMode="decimal"
+                  value={openingCashInput}
+                  onChange={(e) => setOpeningCashInput(e.target.value)}
+                />
+              </label>
+            )}
+            {!online && <p className={styles.alert}>This needs the internet. You can still sell.</p>}
+            <button type="submit" className={styles.pay} disabled={!online}>
+              {activeShiftId ? "Close shift" : "Open shift"}
+            </button>
+          </form>
+        </Modal>
+      )}
+
+      {open === "past" && (
+        <Modal title="Past sales on this device" onClose={() => setOpen("")}>
+          {pastSales.length === 0 && <p>No sales yet.</p>}
+          <ul className={styles.past}>
+            {pastSales.map((s) => (
+              <li key={s.client_uuid}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOpen("");
+                    setReceiptSale(s);
+                  }}
+                >
+                  <span>
+                    <strong>{s.order_number}</strong>
+                    <br />
+                    {new Date(s.offline_occurred_at).toLocaleString("en-NG", {
+                      dateStyle: "medium",
+                      timeStyle: "short",
+                    })}
+                    {!s.synced && " · not sent yet"}
+                  </span>
+                  <strong>{formatNairaFromKobo(s.total_kobo)}</strong>
+                </button>
+              </li>
             ))}
-            <hr />
-            <div style={{ display: "flex", justifyContent: "space-between", fontWeight: 700 }}>
-              <span>TOTAL</span>
-              <span>{formatNairaFromKobo(receiptSale.total_kobo)}</span>
-            </div>
+          </ul>
+        </Modal>
+      )}
+
+      {receiptSale && (
+        <Modal
+          title="Sale complete"
+          onClose={() => {
+            setReceiptSale(null);
+            setPrinting(false);
+          }}
+        >
+          {receiptSale.cash_received_kobo !== undefined &&
+            receiptSale.cash_received_kobo > receiptSale.total_kobo && (
+              <div className={styles.change}>
+                <span>Change to give</span>
+                <strong>
+                  {formatNairaFromKobo(receiptSale.cash_received_kobo - receiptSale.total_kobo)}
+                </strong>
+              </div>
+            )}
+          <Receipt sale={receiptSale} meta={meta} />
+          <div className={styles.after}>
+            <button
+              type="button"
+              className={styles.plain}
+              onClick={() => void handlePrintReceipt(receiptSale)}
+            >
+              Print receipt{receiptSale.print_count > 0 ? " again" : ""}
+            </button>
+            <button type="button" className={styles.pay} onClick={() => setReceiptSale(null)}>
+              New sale
+            </button>
           </div>
-        </section>
+        </Modal>
+      )}
+      {receiptSale && printing && (
+        <PrintSheet onDone={() => setPrinting(false)}>
+          <style>{"@page { margin: 4mm; }"}</style>
+          <Receipt sale={receiptSale} meta={meta} />
+        </PrintSheet>
       )}
     </div>
+  );
+}
+
+/** Typing "12" passes through "1", so the sale only changes when the typing is finished. */
+function QtyBox({ label, qty, onChange }: { label: string; qty: number; onChange: (n: number) => void }) {
+  const [text, setText] = useState<string | null>(null);
+  function finish() {
+    if (text?.trim()) onChange(Number(text));
+    setText(null);
+  }
+  return (
+    <input
+      aria-label={label}
+      inputMode="decimal"
+      value={text ?? String(qty)}
+      onFocus={(e) => e.target.select()}
+      onChange={(e) => setText(e.target.value)}
+      onBlur={finish}
+      onKeyDown={(e) => {
+        if (e.key === "Enter") e.currentTarget.blur();
+      }}
+    />
   );
 }
