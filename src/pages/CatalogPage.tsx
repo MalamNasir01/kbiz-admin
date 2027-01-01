@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { apiClient, ensureCsrfCookie } from "../api/client";
 import type { components } from "../api/schema";
 import { useAuth } from "../auth/AuthContext";
+import { EmptyState } from "../components/EmptyState";
 import { formatNairaFromKobo } from "../lib/money";
 import styles from "./AdminTables.module.css";
 
@@ -88,7 +89,7 @@ export function CatalogPage() {
         {loading ? (
           <p className={styles.muted}>Loading variants...</p>
         ) : variants.length === 0 ? (
-          <p className={styles.muted}>No product variants yet. Import via CSV below or create products via API.</p>
+          <EmptyState picture="/images/admin/all-stocked.svg">No products yet. Import them from a CSV file below.</EmptyState>
         ) : (
           <div className={styles.tableWrap}>
             <table className={styles.table}>

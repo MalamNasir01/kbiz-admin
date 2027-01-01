@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent, type KeyboardEvent } from "react";
 import { Link } from "react-router-dom";
 import { apiClient, ensureCsrfCookie } from "../api/client";
+import { ProductPicture } from "../components/ProductPicture";
 import { formatNairaFromKobo, nairaToKobo } from "../lib/money";
 import {
   getPosDb,
@@ -8,6 +9,7 @@ import {
   listPendingSales,
   nextOfflineReceiptNumber,
   queuePosSale,
+  stockLeft,
   type PosBootstrapMeta,
   type PosCatalogItem,
   type PosHeldLocalSale,
@@ -18,6 +20,15 @@ import { bootstrapPosOnline, syncPendingPosSales } from "./sync";
 import styles from "./PosApp.module.css";
 
 type PayMethod = "cash" | "bank_transfer" | "card_terminal";
+
+function StockLeft({ left }: { left: number | null }) {
+  if (left === null) return null;
+  return (
+    <span className={left > 0 ? styles.tileMeta : styles.tileNone}>
+      {left > 0 ? `${left.toLocaleString("en-NG")} left` : "None left"}
+    </span>
+  );
+}
 
 export default function PosApp() {
   const [online, setOnline] = useState(
@@ -59,6 +70,8 @@ export default function PosApp() {
     if (typeof navigator !== "undefined" && !navigator.onLine) return;
     const res = await syncPendingPosSales();
     if (res.syncedCount > 0) {
+      // The server has now taken these sales off stock, so refresh the counts on the tiles
+      await bootstrapPosOnline();
       setStatusMsg(
         `Synced ${res.syncedCount} sale(s)` +
           (res.conflictCount > 0
@@ -377,18 +390,30 @@ export default function PosApp() {
                 className={styles.productTile}
                 onClick={() => addVariantToCart(item)}
               >
-                <div>
+                <ProductPicture
+                  className={styles.tilePicture}
+                  product={{
+                    name: item.product_name,
+                    unit: meta?.units.find((u) => u.id === item.business_unit)?.name,
+                    imageUrl: item.image_url,
+                  }}
+                />
+                <span className={styles.tileBody}>
                   <strong>{item.product_name}</strong>
-                  <div style={{ fontSize: "0.82rem", color: "var(--color-ink-muted)" }}>
-                    {item.size_label} · {item.sku}
-                  </div>
-                </div>
-                <strong style={{ color: "var(--color-primary)" }}>
-                  {formatNairaFromKobo(item.retail_price_kobo)}
-                </strong>
+                  <span className={styles.tileMeta}>{item.size_label || item.sku}</span>
+                  <strong className={styles.tilePrice}>
+                    {formatNairaFromKobo(item.retail_price_kobo)}
+                  </strong>
+                  <StockLeft left={stockLeft(item, pendingSales)} />
+                </span>
               </button>
             ))}
           </div>
+          {filteredCatalog.length === 0 && (
+            <p className={styles.noProducts}>
+              {search.trim() ? `Nothing matches “${search.trim()}”.` : "This shop has no products yet."}
+            </p>
+          )}
 
           {heldSales.length > 0 && (
             <div>
@@ -418,7 +443,10 @@ export default function PosApp() {
           </div>
 
           {cart.length === 0 ? (
-            <p style={{ color: "var(--color-ink-muted)" }}>Tap a product or scan a barcode to begin.</p>
+            <div className={styles.emptySale}>
+              <img src="/images/pos/empty-sale.svg" alt="" width={600} height={440} />
+              <p>Tap a product or scan a barcode to begin.</p>
+            </div>
           ) : (
             cart.map((line) => (
               <div key={line.variant_id} className={styles.cartLine}>

@@ -1,5 +1,28 @@
-const CACHE_NAME = "kbiz-pos-shell-v1";
-const SHELL_URLS = ["/", "/pos", "/index.html", "/manifest.webmanifest"];
+const CACHE_NAME = "kbiz-pos-shell-v2";
+const SHELL_URLS = [
+  "/",
+  "/pos",
+  "/index.html",
+  "/manifest.webmanifest",
+  // Pictures on the POS tiles, so they still show with no internet
+  "/images/products/basket.svg",
+  "/images/products/eggs.svg",
+  "/images/products/feed.svg",
+  "/images/products/fish.svg",
+  "/images/products/grain.svg",
+  "/images/products/live-bird.svg",
+  "/images/products/maize.svg",
+  "/images/products/paint-blue.svg",
+  "/images/products/paint-green.svg",
+  "/images/products/paint-red.svg",
+  "/images/products/paint-white.svg",
+  "/images/products/paint-yellow.svg",
+  "/images/products/peppers.svg",
+  "/images/products/tomatoes.svg",
+  "/images/products/tools.svg",
+  "/images/pos/empty-sale.svg",
+  "/images/brand/app-icon.svg",
+];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(

@@ -22,6 +22,8 @@ export async function bootstrapPosOnline(): Promise<boolean> {
     retail_price_kobo: v.retail_price_kobo ?? 0,
     wholesale_price_kobo: v.wholesale_price_kobo ?? 0,
     min_wholesale_qty: Number.parseFloat(v.min_wholesale_qty ?? "1") || 1,
+    image_url: v.image_url || undefined,
+    available_qty: Number.parseFloat(v.available_qty),
   }));
 
   await saveBootstrapToIdb(

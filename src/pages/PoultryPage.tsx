@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { apiClient, ensureCsrfCookie } from "../api/client";
 import type { components } from "../api/schema";
 import { useAuth } from "../auth/AuthContext";
+import { EmptyState } from "../components/EmptyState";
 import { formatNairaFromKobo } from "../lib/money";
 import tbl from "./AdminTables.module.css";
 
@@ -86,7 +87,7 @@ export function PoultryPage() {
       <section className={tbl.panel}>
         <h2>Flock Batches</h2>
         {batches.length === 0 ? (
-          <p className={tbl.muted}>No flock batches recorded yet.</p>
+          <EmptyState picture="/images/admin/empty-flocks.svg">No flock batches recorded yet.</EmptyState>
         ) : (
           <div className={tbl.tableWrap}>
             <table className={tbl.table}>

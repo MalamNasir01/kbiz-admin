@@ -16,6 +16,9 @@ export interface PosCatalogItem {
   retail_price_kobo: number;
   wholesale_price_kobo: number;
   min_wholesale_qty: number;
+  /** Optional: catalogs cached before these were added do not have them. */
+  image_url?: string;
+  available_qty?: number;
 }
 
 export interface PosUnitMeta {
@@ -142,6 +145,17 @@ export async function nextOfflineReceiptNumber(): Promise<{ deviceCode: string; 
     await db.put("meta", { ...meta, local_receipt_seq: seq });
   }
   return { deviceCode, receiptNumber: formatOfflineReceiptNumber(deviceCode, seq) };
+}
+
+/** Stock left on the shelf: the last server count minus sales still waiting to sync. */
+export function stockLeft(item: PosCatalogItem, sales: PosPendingSale[]): number | null {
+  if (item.available_qty === undefined || !Number.isFinite(item.available_qty)) return null;
+  const waiting = sales
+    .filter((sale) => !sale.synced)
+    .flatMap((sale) => sale.items)
+    .filter((line) => line.variant_id === item.id)
+    .reduce((sum, line) => sum + line.qty, 0);
+  return item.available_qty - waiting;
 }
 
 export async function queuePosSale(sale: PosPendingSale): Promise<void> {

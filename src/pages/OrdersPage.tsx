@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { apiClient, ensureCsrfCookie } from "../api/client";
 import type { components } from "../api/schema";
 import { useAuth } from "../auth/AuthContext";
+import { EmptyState } from "../components/EmptyState";
 import { formatNairaFromKobo, nairaToKobo } from "../lib/money";
 import tbl from "./AdminTables.module.css";
 import styles from "./OrdersPage.module.css";
@@ -31,6 +32,7 @@ const ALLOWED_NEXT: Record<OrderStatus, OrderStatus[]> = {
 export function OrdersPage() {
   const { selectedUnitId } = useAuth();
   const [orders, setOrders] = useState<Order[]>([]);
+  const [loaded, setLoaded] = useState(false);
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
   const [draggedOrderId, setDraggedOrderId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState("");
@@ -53,6 +55,7 @@ export function OrdersPage() {
     const { data } = await apiClient.GET("/api/v1/orders/", { params: { query } });
     const list = data?.results ?? [];
     setOrders(list);
+    setLoaded(data !== undefined);
     setSelectedOrder((prev) => (prev ? list.find((o) => o.id === prev.id) ?? null : null));
   }, [selectedUnitId]);
 
@@ -157,6 +160,12 @@ export function OrdersPage() {
         <div role="status" className={tbl.panel}>
           {feedback}
         </div>
+      )}
+
+      {loaded && orders.length === 0 && (
+        <EmptyState picture="/images/admin/empty-orders.svg">
+          No orders yet. New website orders and counter sales appear here.
+        </EmptyState>
       )}
 
       <div className={styles.board} aria-label="Order workflow columns">
