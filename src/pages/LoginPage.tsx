@@ -8,7 +8,7 @@ import styles from "./LoginPage.module.css";
 export function LoginPage({ pos = false }: { pos?: boolean }) {
   const { refreshUser } = useAuth();
   const navigate = useNavigate();
-  const [email, setEmail] = useState("");
+  const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [needs2fa, setNeeds2fa] = useState(false);
   const [code, setCode] = useState("");
@@ -23,10 +23,15 @@ export function LoginPage({ pos = false }: { pos?: boolean }) {
       await ensureCsrfCookie();
       if (!needs2fa) {
         const res = await apiClient.POST("/api/v1/auth/login/", {
-          body: { email, password },
+          body: { username, password },
         });
+        const { status } = res.response;
         if (res.error) {
-          setError("Invalid email or password.");
+          setError(
+            status === 429
+              ? "Too many wrong tries. Wait 15 minutes, then try again."
+              : "Wrong username or password.",
+          );
           return;
         }
         if (res.data?.status === "2fa_required") {
@@ -71,14 +76,17 @@ export function LoginPage({ pos = false }: { pos?: boolean }) {
         {!needs2fa ? (
           <>
             <div className={styles.field}>
-              <label htmlFor="email">Email address</label>
+              <label htmlFor="username">Username</label>
               <input
-                id="email"
-                type="email"
+                id="username"
+                type="text"
                 required
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
                 autoComplete="username"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
               />
             </div>
             <div className={styles.field}>

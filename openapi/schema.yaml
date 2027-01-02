@@ -7117,10 +7117,10 @@ components:
     LoginRequestRequest:
       type: object
       properties:
-        email:
+        username:
           type: string
-          format: email
           minLength: 1
+          maxLength: 254
         password:
           type: string
           writeOnly: true
@@ -7128,8 +7128,8 @@ components:
         totp_code:
           type: string
       required:
-      - email
       - password
+      - username
     LoginResponse:
       type: object
       properties:
@@ -10389,10 +10389,17 @@ components:
           type: string
           format: uuid
           readOnly: true
-        email:
+        username:
           type: string
-          format: email
           maxLength: 254
+          minLength: 3
+        email:
+          oneOf:
+          - type: string
+            format: email
+            default: ''
+          - type: string
+            maxLength: 0
         full_name:
           type: string
           maxLength: 160
@@ -10404,17 +10411,23 @@ components:
         is_active:
           type: boolean
       required:
-      - email
       - full_name
       - id
+      - username
     StaffUserCreateRequest:
       type: object
       properties:
-        email:
+        username:
           type: string
-          format: email
-          minLength: 1
+          minLength: 3
           maxLength: 254
+        email:
+          oneOf:
+          - type: string
+            format: email
+            default: ''
+          - type: string
+            maxLength: 0
         full_name:
           type: string
           minLength: 1
@@ -10431,9 +10444,9 @@ components:
         is_active:
           type: boolean
       required:
-      - email
       - full_name
       - password
+      - username
     StaffUserUpdate:
       type: object
       properties:
@@ -10593,6 +10606,9 @@ components:
           type: string
           format: email
           readOnly: true
+        created_by_name:
+          type: string
+          readOnly: true
         created_at:
           type: string
           format: date-time
@@ -10605,6 +10621,7 @@ components:
       - created_at
       - created_by
       - created_by_email
+      - created_by_name
       - id
       - movement_type
       - product_name
@@ -10665,6 +10682,9 @@ components:
           type: string
           format: email
           readOnly: true
+        created_by_name:
+          type: string
+          readOnly: true
         created_at:
           type: string
           format: date-time
@@ -10674,6 +10694,7 @@ components:
       - created_at
       - created_by
       - created_by_email
+      - created_by_name
       - id
       - movement_type
       - product_name
@@ -11174,6 +11195,9 @@ components:
           type: string
           format: uuid
           readOnly: true
+        username:
+          type: string
+          readOnly: true
         email:
           type: string
           format: email
@@ -11217,6 +11241,7 @@ components:
       - phone_e164
       - role
       - unit_memberships
+      - username
   securitySchemes:
     cookieAuth:
       type: apiKey
