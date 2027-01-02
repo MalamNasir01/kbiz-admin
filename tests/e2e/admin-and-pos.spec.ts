@@ -13,6 +13,16 @@ async function signIn(page: Page, email: string, password: string) {
   await expect(page).toHaveURL(/\/$/);
 }
 
+/** The POS has its own sign-in, at its own address. */
+async function signInToPos(page: Page, email: string, password: string) {
+  await page.goto("/pos");
+  await page.getByLabel("Email address").fill(email);
+  await page.getByLabel("Password").fill(password);
+  await page.getByRole("button", { name: "Sign In" }).click();
+  await expect(emulsion(page)).toBeVisible();
+  await expect(page).toHaveURL(/\/pos$/);
+}
+
 /** Take the payment for whatever is in the sale, and check the receipt appears. */
 async function completeSale(page: Page) {
   await page.getByRole("button", { name: "Take payment" }).click();
@@ -167,11 +177,7 @@ test.describe("Admin and POS against a live backend", () => {
     page,
     context,
   }) => {
-    await signIn(page, CASHIER_EMAIL, CASHIER_PASSWORD);
-
-    // Open POS PWA
-    await page.getByRole("link", { name: "Open POS" }).click();
-    await expect(page).toHaveURL(/\/pos/);
+    await signInToPos(page, CASHIER_EMAIL, CASHIER_PASSWORD);
     await expect(page.getByText("Online", { exact: true })).toBeVisible();
     await expect(emulsion(page)).toBeVisible();
 
@@ -215,9 +221,7 @@ test.describe("Admin and POS against a live backend", () => {
   test("shift survives a refresh, and a sale the server refuses does not block the next one", async ({
     page,
   }) => {
-    await signIn(page, CASHIER_EMAIL, CASHIER_PASSWORD);
-    await page.goto("/pos");
-    await emulsion(page).waitFor();
+    await signInToPos(page, CASHIER_EMAIL, CASHIER_PASSWORD);
 
     await page.getByRole("button", { name: "Open shift" }).click();
     await page.getByRole("dialog").getByRole("button", { name: "Open shift" }).click();
@@ -292,5 +296,70 @@ test.describe("Admin and POS against a live backend", () => {
     await page.getByLabel("Remove photo of Royal Silk Emulsion").click();
     await expect(page.getByRole("status")).toContainText("Photo removed");
     await expect(page.getByLabel("Add photo of Royal Silk Emulsion")).toBeAttached();
+  });
+
+  test("a counter sale shows in the charts, the day-by-day report and the audit log", async ({ page }) => {
+    await signIn(page, OWNER_EMAIL, OWNER_PASSWORD);
+    const today = async () =>
+      page.evaluate(async () => {
+        const found = await (await fetch("/api/v1/analysis/?range=today")).json();
+        return found.summary as { revenue_kobo: number; orders_count: number };
+      });
+    const before = await today();
+    await page.goto("/pos");
+    await emulsion(page).click();
+    await completeSale(page);
+    await expect.poll(async () => (await today()).orders_count).toBe(before.orders_count + 1);
+    const after = await today();
+    expect(after.revenue_kobo).toBe(before.revenue_kobo + 2_500_000);
+    const naira = (kobo: number) =>
+      `₦${(kobo / 100).toLocaleString("en-NG", { minimumFractionDigits: 2 })}`;
+
+    // Dashboard and Analysis draw that same figure
+    await page.goto("/");
+    await expect(page.getByRole("region", { name: "How customers paid" })).toContainText("Cash");
+    await page.getByRole("link", { name: "Analysis", exact: true }).click();
+    await page.getByLabel("Analysis period").selectOption("day");
+    await expect(page.getByRole("group", { name: /^Totals/ })).toContainText(naira(after.revenue_kobo));
+    await expect(page.getByRole("region", { name: "What sells most" })).toContainText("Royal Silk Emulsion 20L");
+    await expect(page.getByRole("region", { name: "Over time" })).toContainText("Sales by the hour");
+
+    // A day with no sales is empty, not left showing the day after it
+    await page.getByLabel("Day", { exact: true }).fill("2020-05-04");
+    await expect(page.getByRole("group", { name: /^Totals/ })).toContainText("₦0.00");
+    await expect(page.getByRole("region", { name: "How customers paid" })).toContainText("No payments");
+
+    // The report for chosen dates has a line for each day
+    await page.getByRole("link", { name: "Reports" }).click();
+    await page.getByRole("button", { name: "Day by day" }).click();
+    await page.getByLabel("Report period").selectOption("dates");
+    await expect(page.getByRole("row")).toHaveCount(8); // The headings and seven days
+    await expect(page.getByRole("row").last()).toContainText(naira(after.revenue_kobo));
+    const csv = await page.getByRole("link", { name: "Download for Excel" }).getAttribute("href");
+    expect(csv).toMatch(/range=custom&from=\d{4}-\d\d-\d\d&to=\d{4}-\d\d-\d\d/);
+
+    await page.getByRole("link", { name: "Audit log" }).click();
+    const log = page.getByRole("table");
+    await expect(log).toContainText("Sale made");
+    await page.getByLabel("About").selectOption({ label: "Shifts" });
+    await expect(log).not.toContainText("Sale made");
+    await page.getByLabel("To", { exact: true }).fill("2020-05-04");
+    await expect(page.getByText("Nothing was recorded for this choice.")).toBeVisible();
+  });
+
+  test("the admin and the POS are separate, and storekeepers stay in the POS", async ({ page }) => {
+    await signIn(page, OWNER_EMAIL, OWNER_PASSWORD);
+    await expect(page.getByRole("heading", { name: /^Welcome/ })).toBeVisible();
+    await expect(page.locator('a[href="/pos"]')).toHaveCount(0);
+    await page.getByRole("button", { name: "Sign Out" }).click();
+    await expect(page).toHaveURL(/\/login/);
+
+    await signInToPos(page, CASHIER_EMAIL, CASHIER_PASSWORD);
+    await expect(page.getByRole("link", { name: "Admin" })).toHaveCount(0);
+    await page.goto("/orders");
+    await expect(page).toHaveURL(/\/pos$/);
+    await page.getByRole("button", { name: "Sign out" }).click();
+    await expect(page.getByRole("heading", { name: "Kwargana POS" })).toBeVisible();
+    await expect(page).toHaveURL(/\/pos$/);
   });
 });

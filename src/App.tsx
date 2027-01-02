@@ -2,6 +2,7 @@ import { Suspense, lazy } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { AuthProvider, useAuth } from "./auth/AuthContext";
 import { AdminShell } from "./components/AdminShell";
+import { AnalysisPage } from "./pages/AnalysisPage";
 import { AuditLogPage } from "./pages/AuditLogPage";
 import { CropsPage } from "./pages/CropsPage";
 import { DashboardHome } from "./pages/DashboardHome";
@@ -17,6 +18,7 @@ import { StaffPage } from "./pages/StaffPage";
 
 const PosApp = lazy(() => import("./pos/PosApp"));
 
+/** The admin is for the owner and managers. Storekeepers work only in the POS. */
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth();
   if (loading) {
@@ -24,6 +26,9 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
   }
   if (!user) {
     return <Navigate to="/login" replace />;
+  }
+  if (user.role === "cashier") {
+    return <Navigate to="/pos" replace />;
   }
   return <>{children}</>;
 }
@@ -40,7 +45,7 @@ function PosRoute({ children }: { children: React.ReactNode }) {
     return <p style={{ padding: "2rem" }}>Loading POS session...</p>;
   }
   if (!user && !offlineUnlocked) {
-    return <Navigate to="/login" replace />;
+    return <LoginPage pos />;
   }
   return <>{children}</>;
 }
@@ -138,6 +143,14 @@ export function App() {
             element={
               <AdminRoute>
                 <ExpensesPage />
+              </AdminRoute>
+            }
+          />
+          <Route
+            path="/analysis"
+            element={
+              <AdminRoute>
+                <AnalysisPage />
               </AdminRoute>
             }
           />

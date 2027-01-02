@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent, type KeyboardEvent } from "react";
-import { Link } from "react-router-dom";
 import { apiClient, ensureCsrfCookie } from "../api/client";
+import { useAuth } from "../auth/AuthContext";
 import { Modal } from "../components/Modal";
 import { PrintSheet } from "../components/PrintSheet";
 import { ProductPicture } from "../components/ProductPicture";
@@ -36,6 +36,7 @@ function StockLeft({ left }: { left: number | null }) {
 }
 
 export default function PosApp() {
+  const { logout } = useAuth();
   const [online, setOnline] = useState(
     typeof navigator !== "undefined" ? navigator.onLine : true,
   );
@@ -186,6 +187,20 @@ export default function PosApp() {
     setCashInput("");
     setPayMethod("cash");
     setSaleOpen(false);
+  }
+
+  async function handleSignOut() {
+    const unfinished = [
+      cart.length > 0 && "The sale on the screen will be cleared.",
+      waitingCount > 0 && "Some sales are not sent yet. They stay on this device until someone signs in here again.",
+      activeShiftId && "Your shift is still open.",
+    ].filter(Boolean);
+    if (unfinished.length > 0 && !window.confirm(`${unfinished.join("\n")}\n\nSign out anyway?`)) return;
+    try {
+      await logout();
+    } catch {
+      setStatusMsg("You could not be signed out. Check the internet and try again.");
+    }
   }
 
   async function handleHoldSale() {
@@ -358,9 +373,15 @@ export default function PosApp() {
         <button type="button" className={styles.barBtn} onClick={() => setOpen("shift")}>
           {activeShiftId ? "Close shift" : "Open shift"}
         </button>
-        <Link to="/" className={styles.barBtn}>
-          Admin
-        </Link>
+        <button
+          type="button"
+          className={styles.barBtn}
+          disabled={!online}
+          title={online ? undefined : "You need the internet to sign out"}
+          onClick={() => void handleSignOut()}
+        >
+          Sign out
+        </button>
       </header>
 
       {statusMsg && (

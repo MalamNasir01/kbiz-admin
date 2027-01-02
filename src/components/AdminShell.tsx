@@ -17,10 +17,11 @@ export function AdminShell({ children }: { children: ReactNode }) {
     ["/poultry", "Flocks", unit?.enable_poultry],
     ["/crops", "Crops", unit?.enable_crops],
     ["/expenses", "Expenses", canManage],
+    ["/analysis", "Analysis", canManage],
     ["/reports", "Reports", canManage],
     ["/staff", "Staff", canManage],
     ["/shop", "Shop details", owner],
-    ["/audit", "Activity", owner],
+    ["/audit", "Audit log", owner],
   ];
 
   return (
@@ -48,9 +49,6 @@ export function AdminShell({ children }: { children: ReactNode }) {
               </select>
             </label>
           )}
-          <Link to="/pos" className={styles.posLink}>
-            Open POS
-          </Link>
           <button type="button" className={styles.logoutBtn} onClick={() => void logout()}>
             Sign Out
           </button>

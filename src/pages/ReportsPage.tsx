@@ -2,27 +2,16 @@ import { useEffect, useState } from "react";
 import { apiClient } from "../api/client";
 import type { components } from "../api/schema";
 import { useAuth } from "../auth/AuthContext";
+import { PeriodPicker } from "../components/PeriodPicker";
 import { PrintSheet } from "../components/PrintSheet";
 import { formatNairaFromKobo } from "../lib/money";
-import { profitSteps, readableTable } from "../lib/reportWords";
+import { periodQuery, periodWords, startPeriod } from "../lib/period";
+import { PAY_WORDS, profitSteps, readableTable } from "../lib/reportWords";
 import { errorText, qty } from "../lib/shop";
 import tbl from "./AdminTables.module.css";
 import styles from "./OrdersPage.module.css";
 
 type Report = components["schemas"]["ReportJsonResponse"];
-
-const PERIODS: [string, string][] = [
-  ["today", "Today"],
-  ["week", "This week"],
-  ["month", "This month"],
-  ["year", "This year"],
-];
-
-const PAY_WORDS: Record<string, string> = {
-  cash: "Cash",
-  bank_transfer: "Bank transfer",
-  card_terminal: "Card",
-};
 
 function ReportBody({ report }: { report: Report }) {
   if (report.report_type === "sales") {
@@ -106,13 +95,15 @@ function ReportBody({ report }: { report: Report }) {
 export function ReportsPage() {
   const { unit, selectedUnitId } = useAuth();
   const [type, setType] = useState("sales");
-  const [range, setRange] = useState("month");
+  const [period, setPeriod] = useState(() => startPeriod("month"));
+  const { range, from, to } = periodQuery(period);
   const [report, setReport] = useState<Report | null>(null);
   const [error, setError] = useState("");
   const [printing, setPrinting] = useState(false);
 
   const types: [string, string][] = [
     ["sales", "Sales and profit"],
+    ["days", "Day by day"],
     ["expenses", "Expenses"],
     ["stock", "Stock"],
     ["movements", "Stock in and out"],
@@ -126,7 +117,7 @@ export function ReportsPage() {
     setError("");
     apiClient
       .GET("/api/v1/reports/{report_type}/", {
-        params: { path: { report_type: type }, query: { range, business_unit: selectedUnitId } },
+        params: { path: { report_type: type }, query: { range, from, to, business_unit: selectedUnitId } },
       })
       .then(({ data, error: bad }) => {
         if (!current) return;
@@ -137,26 +128,18 @@ export function ReportsPage() {
     return () => {
       current = false; // A slower, older answer must not replace a newer one
     };
-  }, [type, range, selectedUnitId]);
+  }, [type, range, from, to, selectedUnitId]);
 
   const title = types.find(([key]) => key === type)?.[1] ?? "";
-  const period = type === "stock" ? "Now" : PERIODS.find(([key]) => key === range)?.[1];
-  const csv = `/api/v1/reports/${type}/?${new URLSearchParams({ range, export: "csv", business_unit: selectedUnitId })}`;
+  const when = type === "stock" ? "Now" : periodWords(period);
+  const csv = `/api/v1/reports/${type}/?${new URLSearchParams({ range, ...(from && to ? { from, to } : {}), export: "csv", business_unit: selectedUnitId })}`;
 
   return (
     <div>
       <div className={tbl.headerRow}>
         <h1>Reports</h1>
         {type !== "stock" && (
-          <div className={tbl.field}>
-            <select aria-label="Report period" value={range} onChange={(e) => setRange(e.target.value)}>
-              {PERIODS.map(([key, label]) => (
-                <option key={key} value={key}>
-                  {label}
-                </option>
-              ))}
-            </select>
-          </div>
+          <PeriodPicker label="Report period" value={period} onChange={setPeriod} />
         )}
       </div>
 
@@ -177,7 +160,7 @@ export function ReportsPage() {
       <section className={tbl.panel}>
         <div className={tbl.headerRow}>
           <h2>
-            {title}: {period}
+            {title}: {when}
           </h2>
           <div style={{ display: "flex", flexWrap: "wrap", gap: "0.5rem" }}>
             <a className={tbl.secondaryBtn} href={csv} download>
@@ -210,7 +193,7 @@ export function ReportsPage() {
         <PrintSheet onDone={() => setPrinting(false)}>
           <h1>{title}</h1>
           <p>
-            {unit?.name}, {String(period).toLowerCase()}. Printed{" "}
+            {unit?.name}. {when}. Printed{" "}
             {new Date().toLocaleString("en-NG", { dateStyle: "long", timeStyle: "short" })}.
           </p>
           <ReportBody report={report} />

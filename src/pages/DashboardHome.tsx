@@ -3,24 +3,22 @@ import { Link } from "react-router-dom";
 import { apiClient } from "../api/client";
 import type { components } from "../api/schema";
 import { useAuth } from "../auth/AuthContext";
+import { PeriodPicker } from "../components/PeriodPicker";
+import { BestSellers, PaymentPie, TrendChart, useAnalysis } from "../components/ShopCharts";
+import charts from "../components/ShopCharts.module.css";
 import { formatNairaFromKobo } from "../lib/money";
-import { qty } from "../lib/shop";
+import { beforeWords, periodQuery, startPeriod } from "../lib/period";
 import tbl from "./AdminTables.module.css";
 import styles from "./DashboardHome.module.css";
 
 type Data = components["schemas"]["DashboardResponse"];
 
-const PERIODS: [string, string, string][] = [
-  ["today", "Today", "yesterday"],
-  ["week", "This week", "the week before"],
-  ["month", "This month", "the month before"],
-  ["year", "This year", "the year before"],
-];
-
 export function DashboardHome() {
   const { user, unit, selectedUnitId } = useAuth();
   const canManage = user?.role === "owner" || user?.role === "manager";
-  const [range, setRange] = useState("today");
+  const [period, setPeriod] = useState(() => startPeriod("today"));
+  const { range, from, to } = periodQuery(period);
+  const analysis = useAnalysis(period, selectedUnitId, canManage);
   const [data, setData] = useState<Data | null>(null);
   const [waiting, setWaiting] = useState<number | null>(null);
 
@@ -28,13 +26,13 @@ export function DashboardHome() {
     if (!canManage) return;
     let current = true;
     void apiClient
-      .GET("/api/v1/dashboard/", { params: { query: { range, business_unit: selectedUnitId } } })
+      .GET("/api/v1/dashboard/", { params: { query: { range, from, to, business_unit: selectedUnitId } } })
       .then((res) => current && setData(res.data ?? null))
       .catch(() => {});
     return () => {
       current = false;
     };
-  }, [canManage, range, selectedUnitId]);
+  }, [canManage, range, from, to, selectedUnitId]);
 
   useEffect(() => {
     if (!canManage) return;
@@ -48,7 +46,7 @@ export function DashboardHome() {
 
   const now = data?.current;
   const before = data?.previous;
-  const compared = PERIODS.find(([key]) => key === range)?.[2];
+  const compared = beforeWords(period);
   const firstName = user?.full_name?.split(" ")[0];
 
   return (
@@ -56,23 +54,11 @@ export function DashboardHome() {
       <div className={tbl.headerRow}>
         <h1>{firstName ? `Welcome, ${firstName}` : (unit?.name ?? "Welcome")}</h1>
         {canManage && (
-          <div className={tbl.field}>
-            <select aria-label="Dashboard period" value={range} onChange={(e) => setRange(e.target.value)}>
-              {PERIODS.map(([key, label]) => (
-                <option key={key} value={key}>
-                  {label}
-                </option>
-              ))}
-            </select>
-          </div>
+          <PeriodPicker label="Dashboard period" value={period} onChange={setPeriod} />
         )}
       </div>
 
       <div className={styles.jobs}>
-        <Link to="/pos" className={styles.sell}>
-          <strong>Sell at the counter</strong>
-          <span>Open the POS</span>
-        </Link>
         {canManage && (
           <Link to="/orders" className={styles.job}>
             <strong>
@@ -118,26 +104,22 @@ export function DashboardHome() {
             </article>
           </div>
 
-          {now.best_sellers.length > 0 && (
-            <section className={tbl.panel} style={{ marginTop: "1.5rem" }}>
-              <h2>What sells most</h2>
-              <div className={tbl.tableWrap}>
-                <table className={tbl.table}>
-                  <tbody>
-                    {now.best_sellers.map((b) => (
-                      <tr key={b.sku}>
-                        <td>
-                          <strong>{b.product_name}</strong>
-                        </td>
-                        <td className={tbl.num}>{qty(b.qty_sold)} sold</td>
-                        <td className={tbl.num}>{formatNairaFromKobo(b.revenue_kobo)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </section>
-          )}
+        </>
+      )}
+
+      {analysis.error && (
+        <p role="alert" className={tbl.error}>
+          {analysis.error}
+        </p>
+      )}
+      {analysis.data && (
+        <>
+          <TrendChart data={analysis.data} />
+          <div className={charts.pair}>
+            <PaymentPie data={analysis.data} />
+            <BestSellers data={analysis.data} />
+          </div>
+          <Link to="/analysis" className={tbl.secondaryBtn}>See the full analysis</Link>
         </>
       )}
     </div>

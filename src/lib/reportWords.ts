@@ -1,12 +1,22 @@
 import type { components } from "../api/schema";
 import { formatNairaFromKobo } from "./money";
+import { dayWords } from "./period";
 import { qty } from "./shop";
 
 type Metrics = components["schemas"]["PeriodMetrics"];
 
+export const PAY_WORDS: Record<string, string> = {
+  cash: "Cash",
+  bank_transfer: "Bank transfer",
+  card_terminal: "Card",
+};
+
 /** Plain headings for the columns the server sends. A column not listed here is left out. */
 const COLUMNS: Record<string, string> = {
   date: "Date",
+  orders_count: "Orders",
+  sales_kobo: "Sales",
+  expenses_kobo: "Expenses",
   created_at: "When",
   category: "For",
   product: "Name",
@@ -35,7 +45,7 @@ const COLUMNS: Record<string, string> = {
   total_cost_kobo: "Cost",
   profit_kobo: "Profit",
 };
-const NUMBERS = /^(on_hand|reserved|available|qty_delta|feed_used|harvested_qty|loss_qty|area_planted)$/;
+const NUMBERS = /^(orders_count|on_hand|reserved|available|qty_delta|feed_used|harvested_qty|loss_qty|area_planted)$/;
 
 export interface ReportTable {
   headings: { label: string; number: boolean }[];
@@ -53,6 +63,7 @@ export function readableTable(headers: string[], rows: unknown[][]): ReportTable
         if (value === null || value === undefined || value === "") return "—";
         if (name.endsWith("_kobo")) return formatNairaFromKobo(Number(value));
         if (NUMBERS.test(name)) return qty(Number(value));
+        if (name === "date") return dayWords(String(value));
         if (name === "created_at")
           return new Date(String(value)).toLocaleString("en-NG", { dateStyle: "medium", timeStyle: "short" });
         if (name === "movement_type") return String(value).replaceAll("_", " ");

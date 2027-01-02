@@ -4,6 +4,23 @@
  */
 
 export interface paths {
+    "/api/v1/analysis/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Figures for the charts. They follow the same rules as the dashboard and reports. */
+        get: operations["analysis_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/audit-logs/": {
         parameters: {
             query?: never;
@@ -1758,6 +1775,21 @@ export interface components {
             /** @description Weighted average cost snapshot at time of sale. */
             readonly unit_cost_kobo: number;
         };
+        AnalysisPoint: {
+            /** Format: date-time */
+            start: string;
+            orders_count: number;
+            sales_kobo: number;
+            expenses_kobo: number | null;
+            profit_kobo: number | null;
+        };
+        AnalysisResponse: {
+            step: components["schemas"]["StepEnum"];
+            points: components["schemas"]["AnalysisPoint"][];
+            sales_by_category: components["schemas"]["NamedAmount"][];
+            expenses_by_category: components["schemas"]["NamedAmount"][];
+            summary: components["schemas"]["PeriodMetrics"];
+        };
         /**
          * @description * `hectare` - Hectare
          *     * `acre` - Acre
@@ -1780,6 +1812,7 @@ export interface components {
             readonly id: string;
             /** Format: uuid */
             readonly actor: string | null;
+            readonly actor_name: string;
             /** Format: email */
             readonly actor_email: string;
             readonly actor_role: string;
@@ -2399,6 +2432,10 @@ export interface components {
             /** Format: decimal */
             qty_delta: string;
             reason: string;
+        };
+        NamedAmount: {
+            name: string;
+            amount_kobo: number;
         };
         /** @description A product with its sizes, prices and opening stock, saved together or not at all. */
         NewProductRequest: {
@@ -3838,6 +3875,13 @@ export interface components {
             status: string;
             detail?: string;
         };
+        /**
+         * @description * `hour` - hour
+         *     * `day` - day
+         *     * `month` - month
+         * @enum {string}
+         */
+        StepEnum: "hour" | "day" | "month";
         StockBalanceNoCost: {
             /** Format: uuid */
             readonly variant: string;
@@ -4115,12 +4159,38 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    analysis_retrieve: {
+        parameters: {
+            query?: {
+                business_unit?: string;
+                from?: string;
+                range?: string;
+                to?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnalysisResponse"];
+                };
+            };
+        };
+    };
     audit_logs_list: {
         parameters: {
             query?: {
                 action?: string;
                 actor?: string;
                 business_unit_id?: string;
+                date_from?: string;
+                date_to?: string;
                 entity_type?: string;
                 /** @description A page number within the paginated result set. */
                 page?: number;
