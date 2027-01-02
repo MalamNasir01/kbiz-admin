@@ -2381,8 +2381,7 @@ export interface components {
             database: string;
         };
         LoginRequestRequest: {
-            /** Format: email */
-            email: string;
+            username: string;
             password: string;
             totp_code?: string;
         };
@@ -3843,16 +3842,16 @@ export interface components {
         StaffUserCreate: {
             /** Format: uuid */
             readonly id: string;
-            /** Format: email */
-            email: string;
+            username: string;
+            email?: string;
             full_name: string;
             phone_e164?: string;
             role?: components["schemas"]["RoleEnum"];
             is_active?: boolean;
         };
         StaffUserCreateRequest: {
-            /** Format: email */
-            email: string;
+            username: string;
+            email?: string;
             full_name: string;
             phone_e164?: string;
             role?: components["schemas"]["RoleEnum"];
@@ -3922,6 +3921,7 @@ export interface components {
             readonly created_by: string | null;
             /** Format: email */
             readonly created_by_email: string;
+            readonly created_by_name: string;
             /** Format: date-time */
             readonly created_at: string;
             readonly unit_cost_kobo: number;
@@ -3946,6 +3946,7 @@ export interface components {
             readonly created_by: string | null;
             /** Format: email */
             readonly created_by_email: string;
+            readonly created_by_name: string;
             /** Format: date-time */
             readonly created_at: string;
         };
@@ -4138,6 +4139,7 @@ export interface components {
         UserMe: {
             /** Format: uuid */
             readonly id: string;
+            readonly username: string;
             /** Format: email */
             readonly email: string;
             readonly full_name: string;

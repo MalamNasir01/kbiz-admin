@@ -18,7 +18,7 @@ export function StaffPage() {
   const [message, setMessage] = useState("");
 
   // Create staff form
-  const [email, setEmail] = useState("");
+  const [username, setUsername] = useState("");
   const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("");
   const [role, setRole] = useState<RoleEnum>("cashier");
@@ -48,7 +48,7 @@ export function StaffPage() {
     await ensureCsrfCookie();
     const { data: made, error } = await apiClient.POST("/api/v1/users/", {
       body: {
-        email,
+        username,
         full_name: fullName,
         phone_e164: phone,
         role,
@@ -57,10 +57,10 @@ export function StaffPage() {
       },
     });
     if (error) {
-      setMessage(errorText(error, "That could not be saved. The email may already be in use."));
+      setMessage(errorText(error, "That could not be saved. The username may already be taken."));
       return;
     }
-    let message = `${fullName || email} can now sign in.`;
+    let message = `${fullName || username} can now sign in.`;
     // Without a shop, a new cashier would open the POS and find nothing to sell
     if (role !== "owner" && shop) {
       const { error: unassigned } = await apiClient.PUT("/api/v1/users/{id}/units/", {
@@ -68,10 +68,10 @@ export function StaffPage() {
         body: { memberships: [{ business_unit: shop.id, max_discount_bps: 0 }] },
       });
       message = unassigned
-        ? `${fullName || email} is saved. Now choose their shop below, or they cannot sell.`
-        : `${fullName || email} can now sign in and work in ${shop.name}.`;
+        ? `${fullName || username} is saved. Now choose their shop below, or they cannot sell.`
+        : `${fullName || username} can now sign in and work in ${shop.name}.`;
     }
-    setEmail("");
+    setUsername("");
     setFullName("");
     setPhone("");
     setPassword("");
@@ -147,13 +147,18 @@ export function StaffPage() {
           <h2>Add Staff Member</h2>
           <form className={styles.formRow} onSubmit={handleCreateStaff}>
             <div className={styles.field}>
-              <label htmlFor="st-email">Email</label>
+              <label htmlFor="st-username">Username to sign in with</label>
               <input
-                id="st-email"
-                type="email"
+                id="st-username"
+                type="text"
                 required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
+                minLength={3}
+                autoComplete="off"
+                autoCapitalize="none"
+                spellCheck={false}
+                placeholder="storekeeper"
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
               />
             </div>
             <div className={styles.field}>
@@ -196,6 +201,7 @@ export function StaffPage() {
               <input
                 id="st-pass"
                 type="password"
+                autoComplete="new-password"
                 required
                 minLength={10}
                 value={password}
@@ -225,7 +231,7 @@ export function StaffPage() {
                 .filter((u) => (isOwner ? u.role !== "owner" : u.role === "cashier"))
                 .map((u) => (
                   <option key={u.id} value={u.id}>
-                    {u.full_name || u.email} ({u.role})
+                    {u.full_name || u.username} ({u.role})
                   </option>
                 ))}
             </select>
@@ -271,7 +277,7 @@ export function StaffPage() {
             <thead>
               <tr>
                 <th>Name</th>
-                <th>Email</th>
+                <th>Username</th>
                 <th>Role</th>
                 <th>Works in</th>
                 <th>Status</th>
@@ -281,7 +287,7 @@ export function StaffPage() {
               {staff.map((u) => (
                 <tr key={u.id}>
                   <td>{u.full_name || "—"}</td>
-                  <td>{u.email}</td>
+                  <td>{u.username}</td>
                   <td>{u.role.replace("_", " ")}</td>
                   <td>
                     {u.role === "owner"

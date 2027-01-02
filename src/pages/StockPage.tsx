@@ -278,7 +278,7 @@ export function StockPage() {
                         {qty(m.qty_delta)}
                       </strong>
                     </td>
-                    <td>{m.created_by_email || "Website"}</td>
+                    <td>{m.created_by_name || (m.created_by ? "Staff" : "Website")}</td>
                   </tr>
                 ))}
               </tbody>

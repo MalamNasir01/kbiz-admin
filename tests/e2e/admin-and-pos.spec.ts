@@ -7,7 +7,7 @@ const CASHIER_PASSWORD = process.env.E2E_CASHIER_PASSWORD || "CashierE2EPass123!
 
 async function signIn(page: Page, email: string, password: string) {
   await page.goto("/login");
-  await page.getByLabel("Email address").fill(email);
+  await page.getByLabel("Username").fill(email);
   await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Sign In" }).click();
   await expect(page).toHaveURL(/\/$/);
@@ -16,7 +16,7 @@ async function signIn(page: Page, email: string, password: string) {
 /** The POS has its own sign-in, at its own address. */
 async function signInToPos(page: Page, email: string, password: string) {
   await page.goto("/pos");
-  await page.getByLabel("Email address").fill(email);
+  await page.getByLabel("Username").fill(email);
   await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Sign In" }).click();
   await expect(emulsion(page)).toBeVisible();
@@ -361,5 +361,21 @@ test.describe("Admin and POS against a live backend", () => {
     await page.getByRole("button", { name: "Sign out" }).click();
     await expect(page.getByRole("heading", { name: "Kwargana POS" })).toBeVisible();
     await expect(page).toHaveURL(/\/pos$/);
+  });
+
+  test("Owner adds a storekeeper by username, who signs in to the POS", async ({ page, browser }) => {
+    const username = `keeper${Date.now()}`;
+    await signIn(page, OWNER_EMAIL, OWNER_PASSWORD);
+    await page.goto("/staff");
+    await page.getByLabel("Username to sign in with").fill(username);
+    await page.getByLabel("Full Name").fill("Store Keeper");
+    await page.getByLabel(/First password/).fill(CASHIER_PASSWORD);
+    await page.getByRole("button", { name: "Add staff" }).click();
+    await expect(page.getByRole("status")).toContainText("can now sign in and work in");
+    await expect(page.getByRole("cell", { name: username })).toBeVisible();
+
+    const till = await (await browser.newContext()).newPage();
+    await signInToPos(till, username.toUpperCase(), CASHIER_PASSWORD);
+    await till.close();
   });
 });
