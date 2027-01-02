@@ -4,7 +4,8 @@ import { apiClient, ensureCsrfCookie } from "../api/client";
 import { useAuth } from "../auth/AuthContext";
 import styles from "./LoginPage.module.css";
 
-export function LoginPage() {
+/** Used at /login for the admin, and at /pos itself, where signing in stays on the POS. */
+export function LoginPage({ pos = false }: { pos?: boolean }) {
   const { refreshUser } = useAuth();
   const navigate = useNavigate();
   const [email, setEmail] = useState("");
@@ -33,7 +34,7 @@ export function LoginPage() {
           return;
         }
         await refreshUser();
-        navigate("/");
+        if (!pos) navigate("/");
       } else {
         const res = await apiClient.POST("/api/v1/auth/2fa/verify/", {
           body: { code },
@@ -43,7 +44,7 @@ export function LoginPage() {
           return;
         }
         await refreshUser();
-        navigate("/");
+        if (!pos) navigate("/");
       }
     } finally {
       setSubmitting(false);
@@ -56,9 +57,9 @@ export function LoginPage() {
       <div className={styles.formSide}>
       <form className={styles.card} onSubmit={handleLogin}>
         <img className={styles.logo} src="/images/brand/app-icon.svg" alt="" width={56} height={56} />
-        <h1 className={styles.title}>Kwargana Biz Enterprise</h1>
+        <h1 className={styles.title}>{pos ? "Kwargana POS" : "Kwargana Admin"}</h1>
         <p className={styles.subtitle}>
-          {needs2fa ? "Enter your authenticator or recovery code" : "Owner & Staff Sign In"}
+          {needs2fa ? "Enter your authenticator or recovery code" : pos ? "Sign in to start selling" : "Sign in to manage your business"}
         </p>
 
         {error && (

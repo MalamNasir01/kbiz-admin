@@ -62,6 +62,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await ensureCsrfCookie();
     await apiClient.POST("/api/v1/auth/logout/");
     window.sessionStorage.removeItem(REMEMBERED_UNIT);
+    window.localStorage.removeItem("kbiz_pos_unlocked"); // Signed out also means signed out offline
     setUser(null);
   }, []);
 

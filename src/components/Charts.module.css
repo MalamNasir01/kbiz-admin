@@ -1,0 +1,167 @@
+.figure {
+  margin: 0;
+}
+.plot {
+  display: flex;
+  height: 240px;
+  padding-top: var(--space-3);
+}
+.axis {
+  position: relative;
+  flex: none;
+  width: 58px;
+  color: var(--color-ink-muted);
+  font-size: 0.8rem;
+}
+.axis span {
+  position: absolute;
+  right: var(--space-2);
+  transform: translateY(50%);
+  white-space: nowrap;
+}
+.area {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-width: 0;
+}
+.grid,
+.zero {
+  position: absolute;
+  right: 0;
+  left: 0;
+  height: 1px;
+  background: var(--color-surface-alt);
+}
+.zero {
+  z-index: 1;
+  background: var(--color-ink-muted);
+}
+.slot {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+.slot[data-active] {
+  background: rgb(28 25 23 / 0.05);
+}
+.column,
+.below {
+  position: absolute;
+  right: 0;
+  left: 0;
+  width: calc(100% - 2px);
+  max-width: 24px;
+  margin: 0 auto;
+  border-radius: 4px 4px 0 0;
+  background: var(--color-primary);
+}
+.below {
+  border-radius: 0 0 4px 4px;
+}
+.tip {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  display: grid;
+  margin: 0 var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  box-shadow: 0 4px 14px rgb(28 25 23 / 0.14);
+  font-size: 0.88rem;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.tip span {
+  color: var(--color-ink-muted);
+}
+.labels {
+  display: flex;
+  margin: var(--space-1) 0 var(--space-3) 58px;
+  color: var(--color-ink-muted);
+  font-size: 0.8rem;
+}
+.labels span {
+  display: flex;
+  flex: 1;
+  justify-content: center;
+  min-width: 0;
+  height: 1.4em;
+  white-space: nowrap;
+}
+/* On a phone there is room for about four names */
+@media (max-width: 640px) {
+  .labels span:not([data-main]) {
+    visibility: hidden;
+  }
+}
+.numbers summary {
+  min-height: 32px;
+  color: var(--color-ink-muted);
+  cursor: pointer;
+}
+
+.pie {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-6);
+}
+.pie svg {
+  flex: none;
+  width: 170px;
+  height: 170px;
+}
+.pie path {
+  stroke: var(--color-surface);
+  stroke-width: 1.2;
+}
+.pie ul {
+  flex: 1;
+  min-width: 200px;
+}
+.pie ul,
+.bars {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pie li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.pie li i {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+}
+.pie li span {
+  flex: 1;
+}
+.pie small,
+.bars small {
+  margin-left: var(--space-2);
+  color: var(--color-ink-muted);
+  font-size: 0.88rem;
+}
+.bars li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--space-1) var(--space-3);
+}
+.bars strong {
+  white-space: nowrap;
+}
+.bars i {
+  grid-column: 1 / -1;
+  height: 12px;
+  min-width: 2px;
+  border-radius: 0 4px 4px 0;
+  background: var(--color-primary);
+}

@@ -5,8 +5,7 @@
   gap: var(--space-4);
   margin-bottom: var(--space-6);
 }
-.job,
-.sell {
+.job {
   display: grid;
   gap: var(--space-1);
   padding: var(--space-6);
@@ -15,16 +14,10 @@
   color: var(--color-ink);
   text-decoration: none;
 }
-.job strong,
-.sell strong {
+.job strong {
   font-size: 1.25rem;
 }
-.sell {
-  background: var(--color-primary);
-  color: var(--color-white);
-}
-.job:hover,
-.sell:hover {
+.job:hover {
   text-decoration: underline;
 }
 .card {

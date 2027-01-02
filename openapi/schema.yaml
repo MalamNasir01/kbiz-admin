@@ -5,6 +5,41 @@ info:
   description: Single source of truth API for Kwargana Biz Enterprise storefront,
     admin, and offline POS.
 paths:
+  /api/v1/analysis/:
+    get:
+      operationId: analysis_retrieve
+      description: Figures for the charts. They follow the same rules as the dashboard
+        and reports.
+      parameters:
+      - in: query
+        name: business_unit
+        schema:
+          type: string
+      - in: query
+        name: from
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: range
+        schema:
+          type: string
+      - in: query
+        name: to
+        schema:
+          type: string
+          format: date
+      tags:
+      - Reports
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnalysisResponse'
+          description: ''
   /api/v1/audit-logs/:
     get:
       operationId: audit_logs_list
@@ -23,6 +58,16 @@ paths:
         schema:
           type: string
           format: uuid
+      - in: query
+        name: date_from
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: date_to
+        schema:
+          type: string
+          format: date
       - in: query
         name: entity_type
         schema:
@@ -5595,6 +5640,53 @@ components:
       - unit_price_kobo
       - variant
       - variant_label_snapshot
+    AnalysisPoint:
+      type: object
+      properties:
+        start:
+          type: string
+          format: date-time
+        orders_count:
+          type: integer
+        sales_kobo:
+          type: integer
+        expenses_kobo:
+          type: integer
+          nullable: true
+        profit_kobo:
+          type: integer
+          nullable: true
+      required:
+      - expenses_kobo
+      - orders_count
+      - profit_kobo
+      - sales_kobo
+      - start
+    AnalysisResponse:
+      type: object
+      properties:
+        step:
+          $ref: '#/components/schemas/StepEnum'
+        points:
+          type: array
+          items:
+            $ref: '#/components/schemas/AnalysisPoint'
+        sales_by_category:
+          type: array
+          items:
+            $ref: '#/components/schemas/NamedAmount'
+        expenses_by_category:
+          type: array
+          items:
+            $ref: '#/components/schemas/NamedAmount'
+        summary:
+          $ref: '#/components/schemas/PeriodMetrics'
+      required:
+      - expenses_by_category
+      - points
+      - sales_by_category
+      - step
+      - summary
     AreaUnitEnum:
       enum:
       - hectare
@@ -5641,6 +5733,9 @@ components:
           format: uuid
           readOnly: true
           nullable: true
+        actor_name:
+          type: string
+          readOnly: true
         actor_email:
           type: string
           format: email
@@ -5680,6 +5775,7 @@ components:
       - action
       - actor
       - actor_email
+      - actor_name
       - actor_role
       - after_data
       - before_data
@@ -7145,6 +7241,16 @@ components:
       - qty_delta
       - reason
       - variant
+    NamedAmount:
+      type: object
+      properties:
+        name:
+          type: string
+        amount_kobo:
+          type: integer
+      required:
+      - amount_kobo
+      - name
     NewProductRequest:
       type: object
       description: A product with its sizes, prices and opening stock, saved together
@@ -10368,6 +10474,16 @@ components:
           type: string
       required:
       - status
+    StepEnum:
+      enum:
+      - hour
+      - day
+      - month
+      type: string
+      description: |-
+        * `hour` - hour
+        * `day` - day
+        * `month` - month
     StockBalanceNoCost:
       type: object
       properties:
